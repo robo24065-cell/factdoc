@@ -1,0 +1,6 @@
+# 도감 데이터는 생성 산출물이다 — 줄바꿈 변환·diff 대상에서 뺀다
+dex_data/*.js -text -diff
+*.png binary
+*.tga binary
+*.obj -text -diff
+*.mtl -text -diff

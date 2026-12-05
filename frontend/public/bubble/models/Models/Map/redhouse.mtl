@@ -1,0 +1,15 @@
+newmtl redhouse_0
+Ka 1 1 1
+Kd 1 1 1
+d 1
+illum 1
+map_Kd ../../_tex/bnb_redhouse.png
+
+newmtl redhouse_1
+Ka 1 1 1
+Kd 0.7294 0.7294 0.7294
+d 1
+illum 1
+map_Kd ../../_tex/alpha_checker.png
+# bf_alpha test 0.592
+map_d ../../_tex/alpha_checker.png

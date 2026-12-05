@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>버블파이터 의상실 (개인 보관용)</title>
+<style>
+:root{--bg:#0e1014;--panel:#11141a;--card:#171a22;--card-h:#1d2130;--line:#262b37;--fg:#e9ecf3;--mute:#8a92a6;--dim:#6b7285;--acc:#58c4ff;--acc-d:#173650}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg)}
+body{font:14px/1.45 "Pretendard","Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",system-ui,sans-serif;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;overflow:hidden}
+button,input{font:inherit;color:inherit}
+[hidden]{display:none!important}
+header{display:flex;align-items:baseline;gap:14px;padding:10px 18px;border-bottom:1px solid var(--line);background:var(--panel);flex:none;flex-wrap:wrap}
+header h1{margin:0;font-size:18px;letter-spacing:-.2px}
+header p{margin:0;color:var(--mute);font-size:12px}
+kbd{font:11px Consolas,monospace;border:1px solid #3a4256;border-bottom-width:2px;border-radius:4px;padding:0 4px;color:#c3c9d6}
+.app{flex:1;display:flex;min-height:0}
+/* characters */
+.chars{width:178px;flex:none;overflow:auto;border-right:1px solid var(--line);background:var(--panel);padding:8px 7px}
+.ch{display:flex;align-items:center;gap:8px;width:100%;padding:3px 6px;margin-bottom:2px;border:1px solid transparent;border-radius:10px;background:none;cursor:pointer;text-align:left}
+.ch:hover{background:#1a1f2a}
+.ch.on{background:var(--acc-d);border-color:var(--acc)}
+.ch .th{width:52px;height:52px;flex:none;background-repeat:no-repeat}
+.ch .nm{font-weight:600;font-size:13.5px;line-height:1.25;min-width:0}
+.ch .nm small{display:block;font-weight:400;font-size:11px;color:var(--mute)}
+/* stage */
+.stage{position:relative;flex:1;min-width:0;background:#0b0d11}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+#cv.drag{cursor:grabbing}
+.hud{position:absolute;left:14px;top:11px;pointer-events:none;text-shadow:0 1px 3px #000;max-width:45%}
+.hud b{font-size:21px;letter-spacing:-.3px}
+.hud span{display:block;color:#b8c0d0;font-size:12.5px}
+.vtools{position:absolute;right:12px;top:12px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:52%}
+.vbtn{border:1px solid var(--line);background:rgba(23,27,36,.92);border-radius:8px;padding:5px 10px;cursor:pointer;white-space:nowrap;font-size:13px}
+.vbtn:hover{border-color:var(--acc)}
+.vbtn.on{background:var(--acc-d);border-color:var(--acc)}
+.msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:80%;padding:10px 16px;border-radius:9px;background:rgba(10,12,16,.88);border:1px solid var(--line);color:#cfd5e2;pointer-events:none;text-align:center}
+.hint{position:absolute;left:12px;bottom:10px;right:12px;color:#8890a4;font-size:12px;pointer-events:none;text-shadow:0 1px 2px #000}
+/* panel */
+.panel{width:460px;flex:none;display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line);background:var(--panel)}
+.sec{padding:10px 14px 11px;border-bottom:1px solid var(--line)}
+.sec h3{margin:0 0 8px;font-size:12px;color:var(--mute);font-weight:600;display:flex;align-items:center;gap:8px}
+.sec h3 .r{margin-left:auto;font-weight:400}
+.sw{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.sw button{width:24px;height:24px;border-radius:50%;border:2px solid rgba(255,255,255,.18);cursor:pointer;padding:0}
+.sw button.on{outline:2px solid #fff;outline-offset:2px}
+.sw label{display:inline-flex;align-items:center;gap:6px;margin-left:4px;font-size:12px;color:var(--mute);cursor:pointer}
+.sw input[type=color]{width:30px;height:24px;padding:0;border:1px solid var(--line);border-radius:6px;background:none;cursor:pointer}
+#tintName{font-size:12px;color:#c3c9d6;margin-left:auto}
+.worn{display:flex;flex-wrap:wrap;gap:6px;min-height:38px;align-content:flex-start}
+.worn .none{color:var(--dim);font-size:12.5px;padding:8px 2px}
+.wi{display:flex;align-items:center;gap:6px;padding:2px 2px 2px 2px;border:1px solid var(--line);border-radius:9px;background:var(--card);font-size:12.5px;max-width:100%;min-width:0}
+.wi .th{width:34px;height:34px;flex:none;background-repeat:no-repeat}
+.wi .tx{min-width:0;line-height:1.2}
+.wi .tx small{display:block;color:var(--mute);font-size:10.5px}
+.wi .tx span{display:block;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wi .x{border:0;background:none;cursor:pointer;color:var(--mute);padding:0 6px;font-size:16px;line-height:1}
+.wi .x:hover{color:#fff}
+.wi.load{opacity:.55}
+.wi.bad{border-color:#7a3a3a}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.browse{flex:1;display:flex;flex-direction:column;min-height:0}
+#tabs{display:flex;gap:0;padding:4px 8px 0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;border-bottom:1px solid var(--line)}
+.tab{flex:none;border:0;background:none;padding:7px 5px 8px;color:var(--mute);border-bottom:2px solid transparent;cursor:pointer;font-weight:600;font-size:12.5px;white-space:nowrap}
+.tab b{font-weight:500;font-size:10px;margin-left:2px;color:var(--dim)}
+.tab:hover{color:var(--fg)}
+.tab.on{color:var(--fg);border-bottom-color:var(--acc)}
+.search{padding:8px 14px 6px;display:flex;gap:8px;align-items:center}
+.search input{flex:1;min-width:0;padding:7px 11px;border-radius:9px;border:1px solid var(--line);background:#0f1218;outline:none}
+.search input:focus{border-color:var(--acc)}
+.search span{color:var(--mute);font-size:12px;white-space:nowrap}
+#grid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:7px;padding:4px 14px 16px;align-content:start}
+.it{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 3px 6px;background:var(--card);border:1px solid var(--line);border-radius:10px;cursor:pointer;min-width:0}
+.it:hover,.it:focus-visible{border-color:#3d4760;background:var(--card-h);outline:none}
+.it.on{border-color:var(--acc);background:var(--acc-d)}
+.it.on::after{content:'✓';position:absolute;right:6px;top:3px;color:var(--acc);font-weight:700}
+.it .th{width:86px;height:86px;background-repeat:no-repeat}
+.it .nm{font-size:11.5px;line-height:1.3;width:100%;text-align:center;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:30px;word-break:keep-all;overflow-wrap:anywhere}
+.set{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:6px 10px;background:var(--card);border:1px solid var(--line);border-radius:10px;cursor:pointer;text-align:left;min-width:0}
+.set:hover,.set:focus-visible{border-color:#3d4760;background:var(--card-h);outline:none}
+.set.on{border-color:var(--acc);background:var(--acc-d)}
+.set .nm{flex:1;min-width:0;font-weight:600;font-size:13px}
+.set .nm small{display:block;font-weight:400;color:var(--mute);font-size:11px}
+.set .mini{display:flex;gap:2px;flex:none}
+.set .mini i{width:40px;height:40px;background-repeat:no-repeat}
+.empty{grid-column:1/-1;color:var(--mute);padding:40px 0;text-align:center}
+.foot{padding:8px 14px 10px;color:var(--dim);font-size:11.5px;line-height:1.55;border-top:1px solid var(--line)}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#16283a;border:1px solid var(--acc);padding:8px 14px;border-radius:9px;z-index:30;font-size:13px;pointer-events:none;max-width:90%}
+@media (max-width:1100px){.panel{width:380px}.chars{width:150px}.ch .th{width:44px;height:44px}}
+@media (max-width:860px){
+  body{overflow:auto;display:block}
+  .app{flex-direction:column}
+  .chars{width:auto;display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}
+  .ch{width:auto;flex:none;flex-direction:column;gap:2px;text-align:center}
+  .ch .nm small{display:none}
+  .stage{height:62vh;flex:none}
+  .panel{width:auto;border-left:0}
+  #grid{max-height:70vh}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>의상실</h1>
+  <p>버블파이터 클라이언트에서 복원한 캐릭터 의상을 직접 입혀 보는 로컬 뷰어 · 개인 학습용</p>
+</header>
+<div class="app">
+  <nav class="chars" id="chars" aria-label="캐릭터"></nav>
+  <main class="stage" id="stage">
+    <canvas id="cv" tabindex="0" aria-label="3D 캐릭터 보기"></canvas>
+    <div class="hud"><b id="cName"></b><span id="cInfo"></span></div>
+    <div class="vtools">
+      <button class="vbtn" id="bSpin" title="자동 회전 (Space)">자동 회전</button>
+      <button class="vbtn" data-view="front">정면</button>
+      <button class="vbtn" data-view="side">옆</button>
+      <button class="vbtn" data-view="back">뒤</button>
+      <button class="vbtn" data-view="home" title="기본 시점 (R)">기본 시점</button>
+      <button class="vbtn" id="bBg">배경</button>
+      <button class="vbtn" id="bShot">사진 저장</button>
+    </div>
+    <div class="msg" id="msg" hidden></div>
+    <div class="hint">드래그 회전 · 휠 확대/축소 · 오른쪽 드래그(또는 Shift+드래그) 이동 · 더블클릭 시점 초기화 · <kbd>/</kbd> 검색</div>
+  </main>
+  <aside class="panel">
+    <section class="sec">
+      <h3>팀 색 <span id="tintName"></span></h3>
+      <div class="sw" id="sw"></div>
+    </section>
+    <section class="sec">
+      <h3>입고 있는 것 <span id="wCount"></span><span class="r" id="wHint"></span></h3>
+      <div class="worn" id="worn"></div>
+      <div class="row">
+        <button class="vbtn" id="bReset">모두 벗기</button>
+        <button class="vbtn" id="bRandom" title="모자·상의·하의·장갑·신발을 무작위로 (가끔 한벌옷)">랜덤 코디</button>
+        <button class="vbtn" id="bBlender" title="지금 모습 그대로 Blender로 가져오는 파이썬 스크립트를 복사합니다">Blender 스크립트 복사</button>
+        <button class="vbtn" id="bLink" title="이 코디를 다시 열 수 있는 주소를 복사합니다">코디 주소 복사</button>
+      </div>
+    </section>
+    <section class="browse">
+      <nav id="tabs"></nav>
+      <div class="search"><input id="q" type="search" placeholder="이름이나 번호로 찾기  (예: 펭귄, 100004)" autocomplete="off" spellcheck="false"><span id="qCount"></span></div>
+      <div id="grid"></div>
+      <div class="foot">아이템을 누르면 입고, 한 번 더 누르면 벗습니다. 같은 부위를 쓰는 옷은 자동으로 바뀝니다. 장신구(등·얼굴·팔 부착물)는 아직 들어 있지 않습니다.<br>보관 중인 클라이언트 파일에서 추출한 모델을 개인적으로 보기 위한 도구입니다. 에셋의 권리는 넥슨에 있으니 재배포하거나 다른 곳에 올리지 마세요. <span id="built"></span></div>
+    </section>
+  </aside>
+</div>
+
+<script>/*__WARDROBE__*/</script>
+<script>
+'use strict';
+(function () {
+const $ = (id) => document.getElementById(id);
+if (!window.WARDROBE) { document.body.textContent = '의상실 데이터가 없습니다. build_wardrobe.js로 만든 HTML 파일을 여세요.'; return; }
+const W = window.WARDROBE, C = W.C, I = W.I, S = W.S, T = W.T, TS = W.ts, COLS = W.cols, PER = COLS * 16, PARTS = W.parts;
+const BIT = {}; PARTS.forEach((p, i) => { BIT[p] = 1 << i; });
+const TABS = [['all', '전체'], ['hat', '모자'], ['top', '상의'], ['bottom', '하의'], ['gloves', '장갑'], ['shoes', '신발'], ['suit', '한벌옷'], ['set', '세트']];
+const TAB_NAME = Object.fromEntries(TABS);
+const TAB_ORDER = { hat: 0, top: 1, suit: 2, bottom: 3, gloves: 4, shoes: 5 };
+// team / spray colours (names from the game's spray items; the RGB values are approximations — the data holds no colour table)
+const PALETTE = [['#3373ff', '기본 파랑 (블루 팀)'], ['#e23b3b', '기본 빨강 (레드 팀)'], ['#8a4fd8', '포도 보라'], ['#3daa3d', '잔디 초록'], ['#9cc43a', '올리브 연두'],
+  ['#ff8a1f', '오랜지 주황'], ['#ff6fb0', '러블리 핑크'], ['#6e6e78', '셰도우 그레이'], ['#4fd6c8', '민트 블루'], ['#7a8450', '카키 그린'], ['#3a3a40', '다크 그레이'],
+  ['#ffb6cf', '베이비 핑크'], ['#ff7f66', '썬키스트 코랄'], ['#ffd93b', '리틀스타 옐로우'], ['#eedfb8', '바닐라 베이지'], ['#f2f2f2', '흰색 (모양 보기)']];
+const pad = (n, k) => String(n).padStart(k, '0');
+const sFile = (n) => 'wardrobe_data/s' + pad(n, 2) + '.png';
+const tFile = (n) => 'wardrobe_data/tex/' + pad(n, 4) + '.js';
+const gFile = (cid, s) => 'wardrobe_data/' + cid + '/' + s + '.js';
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const fmt = (n) => Math.round(n).toLocaleString('ko-KR');
+const rand = (a) => a[Math.floor(Math.random() * a.length)];
+
+// ------------------------------------------------------------------ data chunks (plain <script> files: works from file://)
+const chunks = new Map(), texUrl = new Map(), chunkP = new Map();
+window.BFW = {
+  g(name, o) { chunks.set(name, o); },
+  t(n, url) { texUrl.set(n, url); },
+};
+function loadChunk(src) {
+  if (!chunkP.has(src)) chunkP.set(src, new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = src; s.async = true;
+    s.onload = () => { s.remove(); res(); };
+    s.onerror = () => { s.remove(); chunkP.delete(src); rej(new Error(src + ' 파일을 읽지 못했습니다')); };
+    document.head.appendChild(s);
+  }));
+  return chunkP.get(src);
+}
+function b64ToBytes(s) { const bin = atob(s), n = bin.length, u = new Uint8Array(n); for (let i = 0; i < n; i++) u[i] = bin.charCodeAt(i); return u; }
+// zlib stream inflate (fallback for browsers without DecompressionStream)
+function inflateZlib(data) {
+  let inPos = 2, bitBuf = 0, bitCnt = 0, out = new Uint8Array(Math.max(1024, data.length * 4)), outPos = 0;
+  const ensure = (n) => { if (outPos + n <= out.length) return; let sz = out.length * 2; while (sz < outPos + n) sz *= 2; const o = new Uint8Array(sz); o.set(out.subarray(0, outPos)); out = o; };
+  const bits = (n) => { while (bitCnt < n) { if (inPos >= data.length) throw new Error('inflate: 데이터가 잘렸습니다'); bitBuf |= data[inPos++] << bitCnt; bitCnt += 8; } const v = bitBuf & ((1 << n) - 1); bitBuf >>>= n; bitCnt -= n; return v; };
+  const build = (lengths, n) => { const counts = new Uint16Array(16), symbols = new Uint16Array(n), offs = new Uint16Array(16); for (let i = 0; i < n; i++) counts[lengths[i]]++; counts[0] = 0; for (let i = 1; i < 16; i++) offs[i] = offs[i - 1] + counts[i - 1]; for (let i = 0; i < n; i++) if (lengths[i]) symbols[offs[lengths[i]]++] = i; return { counts, symbols }; };
+  const decode = (h) => { let code = 0, first = 0, index = 0; for (let len = 1; len < 16; len++) { code |= bits(1); const count = h.counts[len]; if (code - count < first) return h.symbols[index + (code - first)]; index += count; first += count; first <<= 1; code <<= 1; } throw new Error('inflate: 잘못된 부호'); };
+  const LB = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258], LE = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+  const DB = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577], DE = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
+  const codes = (lh, dh) => {
+    for (;;) {
+      let sym = decode(lh);
+      if (sym < 256) { ensure(1); out[outPos++] = sym; continue; }
+      if (sym === 256) return;
+      sym -= 257; if (sym >= 29) throw new Error('inflate: 잘못된 길이');
+      const len = LB[sym] + bits(LE[sym]), ds = decode(dh); if (ds >= 30) throw new Error('inflate: 잘못된 거리');
+      const dist = DB[ds] + bits(DE[ds]); if (dist > outPos) throw new Error('inflate: 거리 초과');
+      ensure(len); for (let k = 0; k < len; k++, outPos++) out[outPos] = out[outPos - dist];
+    }
+  };
+  let fixed = null, last;
+  do {
+    last = bits(1); const type = bits(2);
+    if (type === 0) {
+      bitBuf = 0; bitCnt = 0;
+      const len = data[inPos] | (data[inPos + 1] << 8); inPos += 4;
+      ensure(len); out.set(data.subarray(inPos, inPos + len), outPos); outPos += len; inPos += len;
+    } else if (type === 1) {
+      if (!fixed) { const l = new Uint8Array(288); l.fill(8, 0, 144); l.fill(9, 144, 256); l.fill(7, 256, 280); l.fill(8, 280, 288); fixed = [build(l, 288), build(new Uint8Array(30).fill(5), 30)]; }
+      codes(fixed[0], fixed[1]);
+    } else if (type === 2) {
+      const nlen = bits(5) + 257, ndist = bits(5) + 1, ncode = bits(4) + 4, ORD = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+      const cl = new Uint8Array(19); for (let i = 0; i < ncode; i++) cl[ORD[i]] = bits(3);
+      const ch = build(cl, 19), lens = new Uint8Array(nlen + ndist);
+      for (let i = 0; i < nlen + ndist;) {
+        const sym = decode(ch);
+        if (sym < 16) { lens[i++] = sym; continue; }
+        let rep, val = 0;
+        if (sym === 16) { if (!i) throw new Error('inflate: 반복 오류'); val = lens[i - 1]; rep = 3 + bits(2); } else if (sym === 17) rep = 3 + bits(3); else rep = 11 + bits(7);
+        if (i + rep > nlen + ndist) throw new Error('inflate: 길이표 초과');
+        while (rep--) lens[i++] = val;
+      }
+      codes(build(lens.subarray(0, nlen), nlen), build(lens.subarray(nlen), ndist));
+    } else throw new Error('inflate: 잘못된 블록');
+  } while (!last);
+  return out.slice(0, outPos);
+}
+async function inflateBytes(u8) {
+  if (typeof DecompressionStream === 'function') {
+    try { return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()); }
+    catch (e) { /* fall back to the JS inflater */ }
+  }
+  return inflateZlib(u8);
+}
+// one entry [bbox, parts, base64] -> { bb, ext, parts: [{ name, nv, ni, uvr, vis0, subs, pos, nrm, uv, idx, bmin, bmax }] }
+// part meta: [name, nv, ni, u0, v0, u1, v1, vis, subs]; subs: [start, count, texId, kind (0 team-colour, 1 plain, 2 alpha-cut decal), threshold]
+async function decodeEntry(e) {
+  const [bb, meta, b64] = e;
+  const u8 = await inflateBytes(b64ToBytes(b64));
+  const buf = (u8.byteOffset === 0 && u8.byteLength === u8.buffer.byteLength) ? u8.buffer : u8.slice().buffer;
+  const ext = [0, 1, 2].map((j) => (bb[3 + j] - bb[j]) || 1);
+  const deq = (q, j) => bb[j] + (q + 32768) / 65535 * ext[j];
+  let off = 0; const parts = [];
+  for (const pm of meta) {
+    const [name, nv, ni, u0, v0, u1, v1, vis, subs] = pm;
+    const pos = new Int16Array(buf, off, nv * 3); off += nv * 6;
+    const nrm = new Int8Array(buf, off, nv * 3); off += nv * 3 + (nv * 3) % 2;
+    const uv = new Int16Array(buf, off, nv * 2); off += nv * 4;
+    const idx = new Uint16Array(buf, off, ni); off += ni * 2;
+    const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+    for (let k = 0; k < pos.length; k += 3) for (let j = 0; j < 3; j++) { const q = pos[k + j]; if (q < mn[j]) mn[j] = q; if (q > mx[j]) mx[j] = q; }
+    parts.push({ name, nv, ni, vis0: !!vis, subs, uvr: [u0, v0, (u1 - u0) || 1, (v1 - v0) || 1], pos, nrm, uv, idx,
+      bmin: nv ? [0, 1, 2].map((j) => deq(mn[j], j)) : null, bmax: nv ? [0, 1, 2].map((j) => deq(mx[j], j)) : null });
+  }
+  if (off !== buf.byteLength) throw new Error('데이터 크기가 맞지 않습니다');
+  return { bb, ext, parts, gpu: false };
+}
+
+// ------------------------------------------------------------------ state
+let ci = -1;                        // current character index into C
+let items = new Map();              // item id -> { s: series folder, m: mesh-slot mask } for the current character
+let defGeo = null;                  // current character's own body parts
+let worn = [];                      // [{ id, geo, failed }]
+let charToken = 0, tab = 'all', query = '', tint = W.tint0, hover = -1;
+const st = { yaw: 0.35, pitch: 0.12, dist: 10, rad: 1, target: [0, 0, 0], spin: false, bg: 0 };
+const YAW0 = 0.35, PITCH0 = 0.12;
+const occOf = (id) => (I[id] ? I[id][2] : 0) | (items.has(id) ? items.get(id).m : 0);
+const isWorn = (id) => worn.some((w) => w.id === id);
+function occAll() { let m = 0; for (const w of worn) m |= occOf(w.id); return m; }
+function noBrows() { return worn.some((w) => I[w.id] && (I[w.id][3] & 1)); }
+function defaultVisible(p, occ, nb) {       // a body part shows unless something worn takes its slot
+  if (!p.vis0) return false;
+  if ((BIT[p.name] || 0) & occ) return false;
+  if (p.name === 'Eyebrow' && nb) return false;
+  return true;
+}
+
+function showMsg(t) { const m = $('msg'); m.textContent = t; m.hidden = false; }
+function hideMsg() { $('msg').hidden = true; }
+let toastT = 0;
+function toast(t) { let el = document.querySelector('.toast'); if (!el) { el = document.createElement('div'); el.className = 'toast'; document.body.appendChild(el); } el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 2200); }
+function thumbEl(tag, cls, cell, size) {
+  const el = document.createElement(tag); el.className = cls;
+  const sh = Math.floor(cell / PER), k = cell % PER, sc = size / TS;
+  el.style.backgroundImage = 'url(' + sFile(sh) + ')';
+  el.style.backgroundSize = (COLS * TS * sc) + 'px auto';
+  el.style.backgroundPosition = `-${(k % COLS) * size}px -${Math.floor(k / COLS) * size}px`;
+  return el;
+}
+
+// ------------------------------------------------------------------ WebGL
+const cv = $('cv'), stage = $('stage');
+const VS = `
+attribute vec3 aPos; attribute vec3 aNrm; attribute vec2 aUv;
+uniform mat4 uMVP; uniform mat3 uNM; uniform vec3 uBbMin; uniform vec3 uBbExt; uniform vec4 uUvR;
+varying vec3 vN; varying vec2 vUv;
+void main() {
+  vec3 p = uBbMin + (aPos + 32768.0) / 65535.0 * uBbExt;
+  vN = uNM * (aNrm / 127.0);
+  vUv = uUvR.xy + (aUv + 32768.0) / 65535.0 * uUvR.zw;
+  gl_Position = uMVP * vec4(p, 1.0);
+}`;
+// textures are uploaded premultiplied, so filtering mixes colour and team-colour mask correctly:
+//   team colour: rgb*a + tint*(1-a)  ==  premul.rgb + tint*(1-a)
+const FS = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform sampler2D uTex; uniform float uHasTex; uniform float uKind; uniform float uThr; uniform vec3 uTint; uniform vec3 uLight; uniform float uHi;
+varying vec3 vN; varying vec2 vUv;
+void main() {
+  vec3 base = vec3(0.80, 0.81, 0.84);
+  if (uHasTex > 0.5) {
+    vec4 c = texture2D(uTex, vec2(vUv.x, 1.0 - vUv.y));
+    if (uKind > 1.5) { if (c.a < uThr) discard; base = c.rgb / max(c.a, 0.004); }
+    else if (uKind > 0.5) base = c.rgb / max(c.a, 0.004);
+    else base = c.rgb + uTint * (1.0 - c.a);
+  }
+  float l = length(vN);
+  float d = l > 1e-4 ? abs(dot(vN / l, uLight)) : 0.7;
+  vec3 col = base * (0.46 + 0.62 * d);
+  if (uHi > 0.5) col = mix(col, vec3(1.0, 0.78, 0.3), 0.42);
+  gl_FragColor = vec4(min(col, vec3(1.0)), 1.0);
+}`;
+const BGS = [[0.075, 0.085, 0.11], [0.84, 0.855, 0.88], [0.16, 0.22, 0.31], [0.0, 0.69, 0.25]];
+const BG_NAMES = ['어두운 배경', '밝은 배경', '푸른 배경', '크로마키 초록'];
+const LIGHT = (() => { const v = [0.45, 0.75, 0.55], m = Math.hypot(...v); return v.map((x) => x / m); })();
+let gl = null, prog = null, loc = {}, aniso = null, glLost = false;
+function initGL() {
+  if (gl && !glLost) return true;
+  try {
+    gl = cv.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: false }) || cv.getContext('experimental-webgl', { antialias: true, alpha: false });
+    if (!gl) return false;
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+    prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    for (const a of ['aPos', 'aNrm', 'aUv']) loc[a] = gl.getAttribLocation(prog, a);
+    for (const u of ['uMVP', 'uNM', 'uBbMin', 'uBbExt', 'uUvR', 'uTex', 'uHasTex', 'uKind', 'uThr', 'uTint', 'uLight', 'uHi']) loc[u] = gl.getUniformLocation(prog, u);
+    aniso = gl.getExtension('EXT_texture_filter_anisotropic') || gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
+    glLost = false;
+    return true;
+  } catch (e) { console.error(e); gl = null; return false; }
+}
+cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); glLost = true; showMsg('그래픽 장치가 초기화되었습니다. 잠시 후 다시 그립니다…'); });
+cv.addEventListener('webglcontextrestored', () => {
+  for (const e of texCache.values()) e.dead = true;
+  texCache.clear(); gl = null; glLost = false;
+  for (const g of geoCache.values()) if (g.geo) g.geo.gpu = false;      // buffers are gone; re-upload from the kept arrays
+  if (initGL()) { hideMsg(); requestDraw(); }
+});
+function mkBuf(target, data) { const b = gl.createBuffer(); gl.bindBuffer(target, b); gl.bufferData(target, data, gl.STATIC_DRAW); return b; }
+function ensureGpu(geo) {
+  if (geo.gpu) return;
+  for (const p of geo.parts) {
+    if (!p.nv || !p.ni) continue;
+    p.bPos = mkBuf(gl.ARRAY_BUFFER, p.pos); p.bNrm = mkBuf(gl.ARRAY_BUFFER, p.nrm); p.bUv = mkBuf(gl.ARRAY_BUFFER, p.uv); p.bIdx = mkBuf(gl.ELEMENT_ARRAY_BUFFER, p.idx);
+  }
+  geo.gpu = true;
+}
+function releaseGpu(geo) {
+  if (!geo || !geo.gpu || !gl || glLost) { if (geo) geo.gpu = false; return; }
+  for (const p of geo.parts) for (const k of ['bPos', 'bNrm', 'bUv', 'bIdx']) if (p[k]) { gl.deleteBuffer(p[k]); p[k] = null; }
+  geo.gpu = false;
+}
+
+// textures: LRU cache of GL textures, created from data: URLs (never tainted, even on file://)
+const texCache = new Map();
+function getTex(id) {
+  let e = texCache.get(id);
+  if (e) { texCache.delete(id); texCache.set(id, e); return e; }
+  e = { tex: null, ready: false, failed: false, dead: false, p: null };
+  texCache.set(id, e);
+  e.p = loadTex(id, e);
+  for (const [k, v] of texCache) { if (texCache.size <= 320) break; if (v === e) continue; v.dead = true; if (v.tex && gl) gl.deleteTexture(v.tex); texCache.delete(k); }
+  return e;
+}
+async function loadTex(id, e) {
+  try {
+    await loadChunk(tFile(id));
+    const url = texUrl.get(id); if (!url) throw new Error('texture ' + id + ' missing');
+    const img = new Image(); img.src = url; await img.decode();
+    let src = img; const w = img.naturalWidth, h = img.naturalHeight;
+    const p2 = (n) => { let p = 1; while (p < n) p *= 2; return Math.min(p, 2048); };
+    if ((w & (w - 1)) || (h & (h - 1)) || w > 2048 || h > 2048) {          // WebGL1 needs power-of-two sizes for REPEAT + mipmaps
+      const c = document.createElement('canvas'); c.width = p2(w); c.height = p2(h);
+      const cx = c.getContext('2d'); cx.imageSmoothingQuality = 'high'; cx.drawImage(img, 0, 0, c.width, c.height); src = c;
+    }
+    texUrl.delete(id);                                                     // the GL texture keeps the pixels
+    if (e.dead || !gl || glLost) return;
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+    e.tex = t; e.ready = true; requestDraw();
+  } catch (err) { e.failed = true; console.warn('텍스처를 불러오지 못했습니다', T[id] && T[id][0], err); }
+}
+function texIdsOf(geo) { const s = new Set(); for (const p of geo.parts) for (const sub of p.subs) if (sub[2] >= 0) s.add(sub[2]); return [...s]; }
+
+// geometry cache: "<cid>/<key>" -> { p: Promise<geo>, geo, t }
+const geoCache = new Map();
+function getGeo(cIdx, key, series) {
+  const cid = C[cIdx][0], ck = cid + '/' + key;
+  let g = geoCache.get(ck);
+  if (g) { g.t = performance.now(); return g.p; }
+  g = { geo: null, t: performance.now(), p: null };
+  g.p = (async () => {
+    await loadChunk(gFile(cid, series));
+    const o = chunks.get(cid + '/' + series), e = o && o[key];
+    if (!e) throw new Error('모델 데이터가 없습니다 (' + ck + ')');
+    const geo = await decodeEntry(e);
+    await Promise.all(texIdsOf(geo).map((id) => getTex(id).p));       // show items complete, not grey first
+    g.geo = geo; return geo;
+  })();
+  g.p.catch(() => geoCache.delete(ck));
+  geoCache.set(ck, g);
+  trimGeo();
+  return g.p;
+}
+function trimGeo() {
+  if (geoCache.size <= 160) return;
+  const keep = new Set([defGeo, ...worn.map((w) => w.geo)]);
+  const old = [...geoCache.entries()].filter(([, g]) => g.geo && !keep.has(g.geo)).sort((a, b) => a[1].t - b[1].t);
+  for (const [k, g] of old.slice(0, geoCache.size - 160)) { releaseGpu(g.geo); geoCache.delete(k); }
+}
+
+// ------------------------------------------------------------------ camera (row-major 3x3, column-major 4x4)
+const FOV = 32 * Math.PI / 180;
+function viewRot(yaw, pitch) { const cy = Math.cos(yaw), sy = Math.sin(yaw), cx = Math.cos(pitch), sx = Math.sin(pitch); return [cy, 0, sy, sx * sy, cx, -sx * cy, -cx * sy, sx, cx * cy]; }
+function mul3v(m, v) { return [m[0] * v[0] + m[1] * v[1] + m[2] * v[2], m[3] * v[0] + m[4] * v[1] + m[5] * v[2], m[6] * v[0] + m[7] * v[1] + m[8] * v[2]]; }
+function mul4(a, b) { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; } return o; }
+function persp(f, a, n, fa) { const t = 1 / Math.tan(f / 2), o = new Float32Array(16); o[0] = t / a; o[5] = t; o[10] = (fa + n) / (n - fa); o[11] = -1; o[14] = 2 * fa * n / (n - fa); return o; }
+function drawList() {                     // [{ geo, vis(p), hi }]
+  const out = [];
+  const occ = occAll(), nb = noBrows();
+  if (defGeo) out.push({ geo: defGeo, vis: (p) => defaultVisible(p, occ, nb), hi: false });
+  for (const w of worn) if (w.geo) out.push({ geo: w.geo, vis: (p) => p.vis0, hi: hover === w.id });
+  return out;
+}
+function sceneBox() {
+  const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+  for (const d of drawList()) for (const p of d.geo.parts) if (p.bmin && d.vis(p)) for (let j = 0; j < 3; j++) { mn[j] = Math.min(mn[j], p.bmin[j]); mx[j] = Math.max(mx[j], p.bmax[j]); }
+  return isFinite(mn[0]) ? [mn, mx] : null;
+}
+function fitView(keepAngles) {
+  const b = sceneBox(); if (!b) return;
+  const [mn, mx] = b;
+  st.target = [0, 1, 2].map((j) => (mn[j] + mx[j]) / 2);
+  st.rad = 0.5 * Math.hypot(mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]) || 1;
+  const r = stage.getBoundingClientRect(), asp = r.height > 0 ? r.width / r.height : 1.5;
+  const f = asp < 1 ? 2 * Math.atan(Math.tan(FOV / 2) * asp) : FOV;
+  st.dist = st.rad / Math.sin(f / 2) * 0.98;
+  if (!keepAngles) { st.yaw = YAW0; st.pitch = PITCH0; }
+}
+
+// ------------------------------------------------------------------ drawing
+let raf = 0, lastT = 0;
+function requestDraw() { if (!raf) raf = requestAnimationFrame(frame); }
+function frame(t) {
+  raf = 0;
+  const dt = lastT ? Math.min(0.05, (t - lastT) / 1000) : 0; lastT = t;
+  if (st.spin && !drag) st.yaw += dt * 0.6;
+  draw();
+  if (st.spin) requestDraw(); else lastT = 0;
+}
+function hexRgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; }
+function draw() {
+  if (!gl || glLost) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), r = stage.getBoundingClientRect();
+  const Wd = Math.max(1, Math.round(r.width * dpr)), Ht = Math.max(1, Math.round(r.height * dpr));
+  if (cv.width !== Wd || cv.height !== Ht) { cv.width = Wd; cv.height = Ht; }
+  gl.viewport(0, 0, Wd, Ht);
+  const bg = BGS[st.bg]; gl.clearColor(bg[0], bg[1], bg[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  const list = drawList(); if (!list.length) return;
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
+  const A = viewRot(st.yaw, st.pitch), tg = mul3v(A, st.target);
+  const MV = new Float32Array([A[0], A[3], A[6], 0, A[1], A[4], A[7], 0, A[2], A[5], A[8], 0, -tg[0], -tg[1], -tg[2] - st.dist, 1]);
+  const near = Math.max(st.dist * 0.01, st.rad * 0.002), far = st.dist + st.rad * 8;
+  gl.useProgram(prog);
+  gl.uniformMatrix4fv(loc.uMVP, false, mul4(persp(FOV, Wd / Ht, near, far), MV));
+  gl.uniformMatrix3fv(loc.uNM, false, new Float32Array([A[0], A[3], A[6], A[1], A[4], A[7], A[2], A[5], A[8]]));
+  gl.uniform3f(loc.uLight, LIGHT[0], LIGHT[1], LIGHT[2]);
+  const tc = hexRgb(tint); gl.uniform3f(loc.uTint, tc[0], tc[1], tc[2]);
+  gl.uniform1i(loc.uTex, 0); gl.activeTexture(gl.TEXTURE0);
+  gl.enableVertexAttribArray(loc.aPos); gl.enableVertexAttribArray(loc.aNrm); gl.enableVertexAttribArray(loc.aUv);
+  for (const d of list) {
+    const g = d.geo; ensureGpu(g);
+    gl.uniform3f(loc.uBbMin, g.bb[0], g.bb[1], g.bb[2]); gl.uniform3f(loc.uBbExt, g.ext[0], g.ext[1], g.ext[2]);
+    gl.uniform1f(loc.uHi, d.hi ? 1 : 0);
+    for (const p of g.parts) {
+      if (!p.bPos || !d.vis(p)) continue;
+      gl.bindBuffer(gl.ARRAY_BUFFER, p.bPos); gl.vertexAttribPointer(loc.aPos, 3, gl.SHORT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, p.bNrm); gl.vertexAttribPointer(loc.aNrm, 3, gl.BYTE, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, p.bUv); gl.vertexAttribPointer(loc.aUv, 2, gl.SHORT, false, 0, 0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, p.bIdx);
+      gl.uniform4f(loc.uUvR, p.uvr[0], p.uvr[1], p.uvr[2], p.uvr[3]);
+      for (const [s0, sc, tid, kind, thr] of p.subs) {
+        if (!sc) continue;
+        let has = 0;
+        if (tid >= 0) { const e = getTex(tid); if (e.ready) { gl.bindTexture(gl.TEXTURE_2D, e.tex); has = 1; } else if (kind === 2) continue; }
+        gl.uniform1f(loc.uHasTex, has); gl.uniform1f(loc.uKind, kind); gl.uniform1f(loc.uThr, thr || 0.5);
+        gl.drawElements(gl.TRIANGLES, sc, gl.UNSIGNED_SHORT, s0 * 2);
+      }
+    }
+  }
+}
+new ResizeObserver(() => requestDraw()).observe(stage);
+
+// ------------------------------------------------------------------ characters
+function buildChars() {
+  const box = $('chars');
+  C.forEach((c, k) => {
+    const b = document.createElement('button'); b.className = 'ch'; b.dataset.k = k;
+    const n = c[3].reduce((s, x) => s + x[1].length, 0);
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = c[1];
+    const sm = document.createElement('small'); sm.textContent = c[0] + ' · ' + fmt(n) + '벌'; nm.appendChild(sm);
+    b.append(thumbEl('span', 'th', c[2], 52), nm);
+    b.title = `${c[1]} (${c[0]}) — 입을 수 있는 아이템 ${fmt(n)}개`;
+    b.onclick = () => { if (k !== ci) selectChar(k); };
+    box.appendChild(b);
+  });
+}
+async function selectChar(k, wantIds) {
+  const my = ++charToken;
+  const prev = wantIds || worn.map((w) => w.id);
+  ci = k; const c = C[k];
+  items = new Map();
+  for (const [s, ids, masks] of c[3]) ids.forEach((id, j) => items.set(id, { s, m: masks[j] }));
+  for (const b of document.querySelectorAll('.ch')) b.classList.toggle('on', +b.dataset.k === k);
+  const on = document.querySelector('.ch.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  worn = []; defGeo = null; hover = -1;
+  $('cName').textContent = c[1];
+  buildGrid(); renderWorn(); requestDraw();
+  showMsg(c[1] + ' 불러오는 중…');
+  try {
+    const def = await getGeo(k, 'Default', 'Default');
+    if (my !== charToken) return;
+    defGeo = def;
+    const missing = prev.filter((id) => !items.has(id));
+    for (const id of prev) if (items.has(id)) wear(id);
+    fitView(false); hideMsg(); afterChange(); cv.focus({ preventScroll: true });
+    if (missing.length) toast(`${c[1]}에게는 없는 아이템 ${missing.length}개를 벗겼습니다`);
+  } catch (err) {
+    if (my !== charToken) return;
+    console.error(err);
+    showMsg('불러오지 못했습니다: ' + err.message + '  —  wardrobe_data 폴더가 이 HTML 파일과 같은 폴더에 있어야 합니다.');
+  }
+}
+
+// ------------------------------------------------------------------ wearing
+function wear(id) {
+  if (!items.has(id) || isWorn(id)) return;
+  const o = occOf(id);
+  worn = worn.filter((w) => !(occOf(w.id) & o));
+  const w = { id, geo: null, failed: false };
+  worn.push(w);
+  const my = charToken;
+  getGeo(ci, String(id), items.get(id).s).then((g) => {
+    if (my !== charToken || !worn.includes(w)) return;
+    w.geo = g; renderWorn(); requestDraw();
+  }, (err) => {                     // never leave a hole: an item that cannot load is taken off again
+    if (my !== charToken || !worn.includes(w)) return;
+    console.error(err); unwear(id); afterChange(); toast('불러오지 못해 벗겼습니다: ' + err.message);
+  });
+}
+function unwear(id) { worn = worn.filter((w) => w.id !== id); if (hover === id) hover = -1; }
+function toggleItem(id) { if (isWorn(id)) unwear(id); else wear(id); afterChange(); }
+function wearSet(ids) { worn = []; hover = -1; for (const id of ids) wear(id); afterChange(); }
+function afterChange() { renderWorn(); markCards(); writeHash(); requestDraw(); }
+function renderWorn() {
+  const box = $('worn'); box.textContent = '';
+  const list = worn.slice().sort((a, b) => (TAB_ORDER[I[a.id][1]] ?? 9) - (TAB_ORDER[I[b.id][1]] ?? 9));
+  $('wCount').textContent = worn.length ? worn.length + '개' : '';
+  $('cInfo').textContent = worn.length ? `${worn.length}개 착용 · ${C[ci] ? fmt(items.size) : 0}개 중` : '기본 모습';
+  if (!list.length) { const d = document.createElement('div'); d.className = 'none'; d.textContent = '기본 모습입니다. 아래 목록에서 아이템을 눌러 입혀 보세요.'; box.appendChild(d); return; }
+  for (const w of list) {
+    const it = I[w.id], el = document.createElement('div');
+    el.className = 'wi' + (w.geo ? '' : w.failed ? ' bad' : ' load');
+    const tx = document.createElement('div'); tx.className = 'tx';
+    const sm = document.createElement('small'); sm.textContent = TAB_NAME[it[1]] + ' · ' + w.id;
+    const nm = document.createElement('span'); nm.textContent = it[0] || '(이름 없음)';
+    tx.append(sm, nm);
+    const x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.title = '벗기'; x.setAttribute('aria-label', (it[0] || w.id) + ' 벗기');
+    x.onclick = () => { unwear(w.id); afterChange(); };
+    el.append(thumbEl('span', 'th', it[4], 34), tx, x);
+    el.title = (it[0] || '') + '\n#' + w.id + (w.failed ? '\n불러오지 못했습니다' : '');
+    el.addEventListener('mouseenter', () => { hover = w.id; requestDraw(); });
+    el.addEventListener('mouseleave', () => { hover = -1; requestDraw(); });
+    box.appendChild(el);
+  }
+}
+
+// ------------------------------------------------------------------ item browser
+let cards = [], setCards = [], counts = {};
+const grid = $('grid');
+grid.addEventListener('click', (e) => {
+  const c = e.target.closest('.it, .set'); if (!c) return;
+  if (c.classList.contains('set')) { const s = S[+c.dataset.s]; wearSet(s[1]); toast(`세트 "${s[0]}"를 입었습니다`); }
+  else toggleItem(+c.dataset.id);
+});
+function buildGrid() {
+  grid.textContent = ''; cards = []; setCards = []; counts = { all: 0 };
+  const frag = document.createDocumentFragment();
+  const ids = [...items.keys()].sort((a, b) => a - b);
+  for (const id of ids) {
+    const it = I[id]; if (!it) continue;
+    const b = document.createElement('button'); b.className = 'it'; b.dataset.id = id; b.dataset.tab = it[1];
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = it[0] || '#' + id;
+    b.append(thumbEl('span', 'th', it[4], 86), nm);
+    b.title = `${it[0] || '(이름 없음)'}\n#${id} · ${TAB_NAME[it[1]]}` + (it[5].length ? '\n같은 모델: ' + it[5].join(', ') : '');
+    b._q = (it[0] + ' ' + it[5].join(' ') + ' ' + id).toLowerCase();
+    counts.all++; counts[it[1]] = (counts[it[1]] || 0) + 1;
+    frag.appendChild(b); cards.push(b);
+  }
+  S.forEach((s, k) => {
+    if (!s[1].every((id) => items.has(id))) return;
+    const b = document.createElement('button'); b.className = 'set'; b.dataset.s = k;
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = s[0];
+    const sm = document.createElement('small'); sm.textContent = s[1].map((id) => I[id][0]).join(' · '); nm.appendChild(sm);
+    const mini = document.createElement('span'); mini.className = 'mini';
+    for (const id of s[1].slice(0, 6)) mini.appendChild(thumbEl('i', '', I[id][4], 40));
+    b.append(mini, nm);
+    b.title = s[0] + '\n' + s[1].map((id) => `#${id} ${I[id][0]}`).join('\n');
+    b._q = (s[0] + ' ' + s[1].map((id) => I[id][0] + ' ' + id).join(' ')).toLowerCase();
+    b._ids = s[1];
+    frag.appendChild(b); setCards.push(b);
+  });
+  counts.set = setCards.length;
+  const empty = document.createElement('div'); empty.className = 'empty'; empty.id = 'empty'; empty.hidden = true;
+  frag.appendChild(empty);
+  grid.appendChild(frag);
+  renderTabs(); applyFilter(); markCards();
+}
+function renderTabs() {
+  const box = $('tabs'); box.textContent = '';
+  for (const [k, label] of TABS) {
+    const b = document.createElement('button'); b.className = 'tab' + (tab === k ? ' on' : '');
+    b.append(label); const n = document.createElement('b'); n.textContent = fmt(counts[k] || 0); b.append(n);
+    b.onclick = () => { tab = k; renderTabs(); applyFilter(); grid.scrollTop = 0; };
+    box.appendChild(b);
+  }
+}
+function applyFilter() {
+  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+  let n = 0;
+  for (const b of cards) { const ok = tab !== 'set' && (tab === 'all' || b.dataset.tab === tab) && terms.every((t) => b._q.includes(t)); b.hidden = !ok; if (ok) n++; }
+  for (const b of setCards) { const ok = tab === 'set' && terms.every((t) => b._q.includes(t)); b.hidden = !ok; if (ok) n++; }
+  const empty = $('empty');
+  if (empty) { empty.hidden = n > 0; empty.textContent = tab === 'set' && !setCards.length ? '이 캐릭터가 모두 입을 수 있는 세트가 없습니다.' : '조건에 맞는 아이템이 없습니다.'; }
+  $('qCount').textContent = fmt(n) + '개';
+}
+function markCards() {
+  const on = new Set(worn.map((w) => w.id));
+  for (const b of cards) b.classList.toggle('on', on.has(+b.dataset.id));
+  for (const b of setCards) b.classList.toggle('on', b._ids.every((id) => on.has(id)));
+}
+let qTimer = 0;
+$('q').addEventListener('input', () => { clearTimeout(qTimer); qTimer = setTimeout(() => { query = $('q').value; applyFilter(); }, 120); });
+
+// ------------------------------------------------------------------ team colour
+function buildSwatches() {
+  const box = $('sw');
+  for (const [hex, name] of PALETTE) {
+    const b = document.createElement('button'); b.style.background = hex; b.title = name; b.dataset.hex = hex; b.setAttribute('aria-label', name);
+    b.onclick = () => setTint(hex);
+    box.appendChild(b);
+  }
+  const lab = document.createElement('label'); lab.title = '직접 고르기';
+  const inp = document.createElement('input'); inp.type = 'color'; inp.id = 'tintPick'; inp.value = tint;
+  inp.oninput = () => setTint(inp.value);
+  lab.append(inp, '직접');
+  box.appendChild(lab);
+}
+function setTint(hex, quiet) {
+  tint = hex.toLowerCase();
+  for (const b of document.querySelectorAll('#sw button')) b.classList.toggle('on', b.dataset.hex === tint);
+  const hit = PALETTE.find((p) => p[0] === tint);
+  $('tintName').textContent = (hit ? hit[1] : '직접 고른 색') + ' · ' + tint.toUpperCase();
+  $('tintPick').value = tint;
+  if (!quiet) writeHash();
+  requestDraw();
+}
+
+// ------------------------------------------------------------------ buttons
+$('bReset').onclick = () => { worn = []; hover = -1; afterChange(); };
+$('bRandom').onclick = () => {
+  const by = {};
+  for (const id of items.keys()) { const t = I[id] && I[id][1]; if (t) (by[t] = by[t] || []).push(id); }
+  const picks = [];
+  if (by.suit && Math.random() < 0.22) picks.push(rand(by.suit)); else { if (by.top) picks.push(rand(by.top)); if (by.bottom) picks.push(rand(by.bottom)); }
+  for (const t of ['hat', 'gloves', 'shoes']) if (by[t]) picks.push(rand(by[t]));
+  let acc = 0; const ok = [];
+  for (const id of picks) { const o = occOf(id); if (o & acc) continue; acc |= o; ok.push(id); }
+  wearSet(ok);
+};
+$('bSpin').onclick = () => { st.spin = !st.spin; $('bSpin').classList.toggle('on', st.spin); requestDraw(); };
+$('bBg').onclick = () => { st.bg = (st.bg + 1) % BGS.length; $('bBg').title = BG_NAMES[st.bg]; toast(BG_NAMES[st.bg]); requestDraw(); };
+for (const b of document.querySelectorAll('[data-view]')) b.onclick = () => {
+  const v = b.dataset.view;
+  if (v === 'home') fitView(false);
+  else { fitView(true); st.pitch = 0.05; st.yaw = v === 'side' ? -Math.PI / 2 : v === 'back' ? Math.PI : 0; }
+  requestDraw();
+};
+$('bShot').onclick = () => {
+  if (!gl) return;
+  draw();
+  const a = document.createElement('a'); a.href = cv.toDataURL('image/png');
+  a.download = (C[ci] ? C[ci][1] : 'wardrobe') + (worn.length ? '_' + worn.map((w) => w.id).join('-') : '_기본') + '.png';
+  a.click();
+};
+async function copyText(s, okMsg) {
+  try { await navigator.clipboard.writeText(s); toast(okMsg || '복사했습니다'); return; } catch (e) { /* fall back */ }
+  const ta = document.createElement('textarea'); ta.value = s; ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+  document.body.appendChild(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* ignore */ }
+  ta.remove(); toast(ok ? (okMsg || '복사했습니다') : '복사하지 못했습니다');
+}
+$('bLink').onclick = () => { writeHash(); copyText(location.href, '이 코디의 주소를 복사했습니다'); };
+// Blender: absolute paths of the OBJ files that make up the current look (derived from this page's own location)
+function winPath(rel) {
+  let p = decodeURIComponent(location.pathname), win = false;
+  if (/^\/[A-Za-z]:\//.test(p)) { p = p.slice(1); win = true; }
+  if (location.protocol === 'file:' && location.host) { p = '//' + location.host + p; win = true; }
+  p = p.replace(/[^/]*$/, '') + W.root + '/' + rel;
+  return win ? p.replace(/\//g, '\\') : p;
+}
+function outfitFiles() {
+  const c = C[ci], files = [], occ = occAll(), nb = noBrows();
+  if (defGeo) for (const p of defGeo.parts) if (defaultVisible(p, occ, nb)) files.push(winPath(`Models/Characters/${c[0]}/Default/${p.name}.obj`));
+  for (const w of worn) if (w.geo) for (const p of w.geo.parts) if (p.vis0) files.push(winPath(`Models/Characters/${c[0]}/${items.get(w.id).s}/${w.id}/${p.name}.obj`));
+  return files;
+}
+$('bBlender').onclick = () => {
+  if (!defGeo) return;
+  const c = C[ci], tc = hexRgb(tint).map((x) => x.toFixed(4));
+  const label = c[1] + (worn.length ? ' 코디 ' + worn.map((w) => w.id).join('-') : ' 기본');
+  const py = [
+    '# 버블파이터 의상실 — ' + label,
+    '# Blender ‣ Scripting 탭 ‣ 텍스트 편집기 [새로 만들기] ‣ 붙여 넣기 ‣ 실행(▶ 또는 Alt+P)',
+    '# OBJ 텍스처에는 파란 팀 색이 구워져 있습니다. 아래 TEAM 색으로 바꾸려면 _tex\\원본 의 알파 마스크를 씁니다 (None 이면 그대로).',
+    'import bpy, os',
+    'FILES = [',
+    ...outfitFiles().map((f) => '    r"' + f + '",'),
+    ']',
+    `TEAM = (${tc.join(', ')})  # sRGB 0~1`,
+    `NAME = ${JSON.stringify(label)}`,
+    'def lin(c): return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4',
+    'def sock(socks, ident): return next(s for s in socks if s.identifier == ident)',
+    'coll = bpy.data.collections.new(NAME)',
+    'bpy.context.scene.collection.children.link(coll)',
+    'for f in FILES:',
+    '    before = set(bpy.data.objects)',
+    '    bpy.ops.wm.obj_import(filepath=f)',
+    '    for ob in set(bpy.data.objects) - before:',
+    '        for c in list(ob.users_collection): c.objects.unlink(ob)',
+    '        coll.objects.link(ob)',
+    '        for slot in ob.material_slots:',
+    '            m = slot.material',
+    '            if not m or not m.use_nodes: continue',
+    '            m.name = NAME + " " + ob.name   # unique, so the next import cannot reuse it',
+    '            nt = m.node_tree',
+    "            img = next((n for n in nt.nodes if n.type == 'TEX_IMAGE' and n.image), None)",
+    "            bsdf = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None)",
+    '            if TEAM is None or not img or not bsdf: continue',
+    '            p = bpy.path.abspath(img.image.filepath)',
+    "            orig = os.path.join(os.path.dirname(p), '원본', os.path.basename(p))",
+    '            if not os.path.exists(orig): continue',
+    '            img.image = bpy.data.images.load(orig, check_existing=True)',
+    "            mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'",
+    '            mix.location = (img.location.x + 280, img.location.y)',
+    "            nt.links.new(img.outputs['Alpha'], sock(mix.inputs, 'Factor_Float'))",
+    "            sock(mix.inputs, 'A_Color').default_value = (lin(TEAM[0]), lin(TEAM[1]), lin(TEAM[2]), 1.0)",
+    "            nt.links.new(img.outputs['Color'], sock(mix.inputs, 'B_Color'))",
+    "            nt.links.new(sock(mix.outputs, 'Result_Color'), bsdf.inputs['Base Color'])",
+    'print("의상실: %d개 파일을 가져왔습니다" % len(FILES))',
+  ].join('\n') + '\n';
+  copyText(py, `Blender 스크립트를 복사했습니다 (OBJ ${outfitFiles().length}개)`);
+};
+
+// ------------------------------------------------------------------ address (#c=<char>&w=<id>.<id>&t=<rrggbb>)
+let hashT = 0;
+function writeHash() {
+  clearTimeout(hashT);
+  hashT = setTimeout(() => {
+    if (ci < 0) return;
+    const h = '#c=' + C[ci][0] + (worn.length ? '&w=' + worn.map((w) => w.id).join('.') : '') + (tint !== W.tint0 ? '&t=' + tint.slice(1) : '');
+    if (location.hash === h) return;
+    try { history.replaceState(null, '', h); } catch (e) { /* ignore */ }
+  }, 150);
+}
+function readHash() {
+  const h = new URLSearchParams(location.hash.replace(/^#/, ''));
+  const k = C.findIndex((c) => c[0].toLowerCase() === (h.get('c') || '').toLowerCase());
+  const ids = (h.get('w') || '').split('.').map(Number).filter((n) => n > 0);
+  const t = /^[0-9a-f]{6}$/i.test(h.get('t') || '') ? '#' + h.get('t').toLowerCase() : null;
+  return { k, ids, t };
+}
+
+// ------------------------------------------------------------------ input
+let drag = null;
+const ptrs = new Map();
+cv.addEventListener('pointerdown', (e) => {
+  cv.setPointerCapture(e.pointerId);
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  drag = { pan: e.button === 1 || e.button === 2 || e.shiftKey, x: e.clientX, y: e.clientY };
+  cv.classList.add('drag');
+});
+cv.addEventListener('pointermove', (e) => {
+  if (!ptrs.has(e.pointerId) || !drag) return;
+  if (ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()], d0 = Math.hypot(a.x - b.x, a.y - b.y);
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const [c, d] = [...ptrs.values()], d1 = Math.hypot(c.x - d.x, c.y - d.y);
+    if (d0 > 0 && d1 > 0) st.dist = clamp(st.dist * d0 / d1, st.rad * 0.15, st.rad * 30);
+    requestDraw(); return;
+  }
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
+  if (drag.pan) {
+    const R3 = viewRot(st.yaw, st.pitch), k = 2 * st.dist * Math.tan(FOV / 2) / Math.max(1, stage.clientHeight);
+    for (let j = 0; j < 3; j++) st.target[j] += (-R3[j] * dx + R3[3 + j] * dy) * k;
+  } else { st.yaw += dx * 0.008; st.pitch = clamp(st.pitch + dy * 0.008, -1.55, 1.55); }
+  requestDraw();
+});
+const endPtr = (e) => { ptrs.delete(e.pointerId); if (!ptrs.size) { drag = null; cv.classList.remove('drag'); } };
+cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
+cv.addEventListener('contextmenu', (e) => e.preventDefault());
+cv.addEventListener('wheel', (e) => { e.preventDefault(); st.dist = clamp(st.dist * Math.exp(e.deltaY * 0.0012), st.rad * 0.15, st.rad * 30); requestDraw(); }, { passive: false });
+cv.addEventListener('dblclick', () => { fitView(false); requestDraw(); });
+document.addEventListener('keydown', (e) => {
+  const tag = e.target && e.target.tagName, k = e.key;
+  if (tag === 'INPUT') { if (k === 'Escape' && e.target.id === 'q') { e.target.value = ''; query = ''; applyFilter(); e.target.blur(); } return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (k === '/') { e.preventDefault(); $('q').focus(); $('q').select(); }
+  else if (k === ' ' && tag !== 'BUTTON') { e.preventDefault(); $('bSpin').click(); }
+  else if (k === 'r' || k === 'R') { fitView(false); requestDraw(); }
+});
+
+// ------------------------------------------------------------------ start
+$('built').textContent = `(생성 ${W.built} · 캐릭터 ${C.length} · 아이템 ${fmt(Object.keys(I).length)} · 세트 ${fmt(S.length)})`;
+buildChars(); buildSwatches();
+if (!initGL()) { showMsg('이 브라우저에서 WebGL을 사용할 수 없습니다. Chrome이나 Edge 최신 버전으로 열어 주세요.'); }
+const h0 = readHash();
+setTint(h0.t || W.tint0, true);
+selectChar(h0.k >= 0 ? h0.k : 0, h0.ids);
+})();
+</script>
+</body>
+</html>
