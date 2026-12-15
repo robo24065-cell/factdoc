@@ -165,10 +165,35 @@ html.dark .tbox .tv{color:#e5e7eb}
 
 /* settings modal */
 #setm{position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
-#setm .box{background:var(--panel);border-radius:14px;padding:18px;width:min(420px,100%);display:flex;flex-direction:column;gap:12px}
+#setm .box{background:var(--panel);border-radius:14px;padding:18px;width:min(440px,100%);display:flex;flex-direction:column;gap:12px;max-height:calc(100vh - 32px);overflow:auto}
 #setm label{display:flex;align-items:center;justify-content:space-between;gap:10px}
-#setm select,#setm input[type=range]{max-width:60%}
+#setm input[type=range]{max-width:46vw;width:150px}
 #setm input[type=checkbox]{width:22px;height:22px}
+#setm .vh{font-weight:600;margin-bottom:5px} #setm .vh small{color:var(--muted);font-weight:500;font-size:12px;margin-left:4px}
+#setm .vrow{display:flex;gap:8px;align-items:center}
+#setm .vrow select{flex:1;min-width:0;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 8px}
+#setm .rv{display:inline-flex;align-items:center;gap:8px} #setm .rv b{font-size:13px;min-width:44px;text-align:right}
+
+/* read-aloud phrases, recordings, pause answers */
+.marks .ck{cursor:pointer;border-radius:6px;padding:1px 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone;transition:background .15s}
+@media (hover:hover){.marks .ck:hover{background:var(--soft);box-shadow:inset 0 -2px 0 var(--accent)}}
+.marks .ck.on{background:#fde68a;color:#111} .marks .ck.on em{color:#1d4ed8}
+html.dark .marks .ck.on{background:#5b4a12;color:#fff} html.dark .marks .ck.on em{color:#93c5fd}
+.mine .del{min-height:32px;padding:0 9px;font-size:12.5px}
+.cball{display:inline-flex;align-items:center;gap:8px;font-weight:600;min-height:40px;padding:0 6px;cursor:pointer}
+.cball input,.rl input{width:22px;height:22px;flex:none;margin:0}
+.rrow{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.rrow.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.rl{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.rl .tx{flex:1;min-width:0}
+.rrow .t1{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rrow .t1 b{color:var(--accent)}
+.rrow .t2{font-size:12.5px;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+.rplay{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 0 32px}
+.rplay audio{height:36px;max-width:100%}
+#exam .pans{width:min(900px,100%);display:flex;flex-direction:column;align-items:center;gap:8px}
+#exam .pbody{width:100%;max-height:42vh;overflow:auto;-webkit-overflow-scrolling:touch;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 14px}
+#exam .pbody .qq:first-child{margin-top:4px}
 
 @media (max-width:620px){
   h1{font-size:16px}
@@ -192,6 +217,7 @@ html.dark .tbox .tv{color:#e5e7eb}
     <a href="#tests" data-r="tests">실전 모의고사</a>
     <a href="#type" data-r="type">유형별 연습</a>
     <a href="#sent" data-r="sent">만능문장</a>
+    <a href="#recs" data-r="recs">내 녹음</a>
   </nav>
 </div>
 <main id="view"></main>
@@ -201,6 +227,7 @@ html.dark .tbox .tv{color:#e5e7eb}
     <button id="ePause">일시정지</button><button id="eSkip">다음 ▶</button><button id="eStop">그만</button></div>
   <div class="eb"><div class="ein" id="eBody"></div></div>
   <div class="ef">
+    <div class="pans hide" id="pAns"><button class="btn sm" id="pAnsB">모범답변 보기 ▾</button><div class="pbody hide" id="pAnsBody"></div></div>
     <div class="tbox hide" id="tBox"><div class="tl" id="tLab">PREPARATION TIME</div><div class="tv" id="tVal">00:00:45</div></div>
     <div class="estat" id="eStat"></div>
     <div class="prog"><i id="eProg"></i></div>
@@ -211,10 +238,13 @@ html.dark .tbox .tv{color:#e5e7eb}
   <b>설정</b>
   <label>안내문(Directions) 음성으로 읽기 <input type="checkbox" id="sDir"></label>
   <label>Q8-10 질문을 글자로도 보기 <input type="checkbox" id="sQ810"></label>
-  <label>읽어 주는 목소리 <select id="sVoice"></select></label>
-  <label>읽기 속도 <input type="range" id="sRate" min="0.7" max="1.2" step="0.05"></label>
+  <div class="vset"><div class="vh">안내·질문 목소리 <small>시험 안내문, Q3-11 질문</small></div>
+    <div class="vrow"><select id="sVoiceQ" aria-label="안내·질문 목소리"></select><button class="btn sm" id="sTestQ">▶ 듣기</button></div></div>
+  <div class="vset"><div class="vh">답변 목소리 <small>모범 답변, Q1-2 지문, 만능문장</small></div>
+    <div class="vrow"><select id="sVoiceA" aria-label="답변 목소리"></select><button class="btn sm" id="sTestA">▶ 듣기</button></div></div>
+  <label>읽기 속도 <span class="rv"><input type="range" id="sRate" min="0.7" max="1.2" step="0.05"><b id="sRateV"></b></span></label>
   <div class="meta" id="sInfo"></div>
-  <div class="row" style="justify-content:flex-end"><button class="btn sm" id="sTest">목소리 들어보기</button><button class="btn sm pri" id="sClose">닫기</button></div>
+  <div class="row" style="justify-content:space-between"><button class="btn sm" id="sReset">목소리·속도 기본값으로</button><button class="btn sm pri" id="sClose">닫기</button></div>
 </div></div>
 
 <script>
@@ -244,7 +274,7 @@ const SENTS = DATA.sentences || [];
 
 // ---------- saved state ----------
 const SKEY = 'toeic-speak-v1';
-let ST = {done: {}, tests: {}, star: {}, set: {dir: true, q810: false, rate: 0.95, voice: ''}};
+let ST = {done: {}, tests: {}, star: {}, set: {dir: true, q810: false, rate: 0.95, voice: '', aVoice: ''}};
 try { const s = JSON.parse(localStorage.getItem(SKEY) || 'null'); if (s) ST = Object.assign(ST, s, {set: Object.assign(ST.set, s.set || {})}); } catch (e) {}
 const save = () => { try { localStorage.setItem(SKEY, JSON.stringify(ST)); } catch (e) {} };
 function summary(){ try { if (!Object.keys(ST.done).length && !localStorage.getItem('toeic-bank-sum-' + DATA.id)) return; localStorage.setItem('toeic-bank-sum-' + DATA.id, JSON.stringify({kind: 'speak', A: Object.keys(ST.done).length, O: 0, N: 0, T: ITEMS.length, at: Date.now()})); } catch (e) {} }
@@ -255,45 +285,100 @@ $('#themeBtn').onclick = () => { const d = document.documentElement.classList.to
 paintTheme();
 if (DATA.home) $('#homeBtn').href = DATA.home;
 
-// ---------- speech (English voice) ----------
-const TTS = {voice: null, ok: 'speechSynthesis' in window};
-function voices(){ return TTS.ok ? speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)) : []; }
-function pickVoice(){
-  const vs = voices(); if (!vs.length) return;
-  TTS.voice = vs.find(v => v.name === ST.set.voice)
-    || vs.find(v => /en[-_]US/i.test(v.lang) && /Samantha|Aria|Jenny|Natural|Google US/i.test(v.name))
-    || vs.find(v => /en[-_]US/i.test(v.lang)) || vs[0];
+// ---------- speech (English voices) ----------
+// role 'q' = directions and questions (test-like US female), role 'a' = model answers, read-aloud passages, sentences (male)
+const TTS = {ok: 'speechSynthesis' in window, cut: 0};
+const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const ODD = /\b(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Junior|Ralph|Kathy|Fred|Grandma|Grandpa|Eddy|Flo|Reed|Rocko|Sandy|Shelley|Hysterical|Deranged)\b/i;   // novelty voices
+function voices(){ try { return TTS.ok ? speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang) && !ODD.test(v.name)) : []; } catch (e) { return []; } }
+const FEM = /\b(Aria|Jenny|Ava|Emma|Michelle|Ana|Samantha|Allison|Susan|Nicky|Zira|Karen|Moira|Tessa|Fiona|Veena|Victoria|Kate|Serena|Hazel|Libby|Sonia|Maisie|Natasha|Clara|Martha|Catherine|Joanna|Salli|Kimberly|Ivy|Kendra|Nancy|Sara|Jane|Amber|Ashley|Cora|Elizabeth|Monica|Female)\b|Google US English/i;
+const PREF = {
+  q: [/\bAria\b.*Natural/i, /\bJenny\b.*Natural/i, /^Samantha$/i, /^Samantha/i, /Google US English/i, /\b(Ava|Emma|Michelle)\b.*Natural/i, /\bZira\b/i, /^(Allison|Ava|Susan|Nicky)\b/i],
+  a: [/\b(Andrew|Guy|Brian|Christopher|Eric|Davis|Roger|Steffan|Tony|Jason)\b.*Natural/i, /^(Aaron|Evan|Alex|Tom|Nathan)\b/i, /Microsoft (David|Mark)\b/i, /Google UK English Male/i, /^(Daniel|Arthur|Oliver|Gordon|Lee|Rishi)\b/i]
+};
+function autoVoice(role, vs){
+  vs = vs || voices(); if (!vs.length) return null;
+  for (const re of PREF[role === 'a' ? 'a' : 'q']){ const v = vs.find(v => re.test(v.name)); if (v) return v; }
+  if (role === 'a'){ const q = autoVoice('q', vs); return vs.find(v => !FEM.test(v.name) && v !== q) || q; }
+  return vs.find(v => /en[-_]US/i.test(v.lang)) || vs[0];
 }
-if (TTS.ok){ pickVoice(); speechSynthesis.addEventListener ? speechSynthesis.addEventListener('voiceschanged', pickVoice) : (speechSynthesis.onvoiceschanged = pickVoice); }
-let SAYING = null;
+function voiceFor(role){ const vs = voices(), want = role === 'a' ? ST.set.aVoice : ST.set.voice; return vs.find(v => v.name === want) || autoVoice(role, vs); }
+// read sentence by sentence: long single utterances get cut off in some browsers
+function sayParts(text){
+  const out = [];
+  String(text || '').replace(/[*↗↘]/g, '').replace(/([.!?])["”’]?\s+/g, '$&\n').split(/\n+/).forEach(s => { s = s.replace(/\s+/g, ' ').trim(); if (!s) return;
+    if (s.length <= 180){ out.push(s); return; }
+    let cur = ''; s.replace(/([,;:])\s+/g, '$1\n').split('\n').forEach(p => { if (cur && (cur + ' ' + p).length > 160){ out.push(cur); cur = p; } else cur = cur ? cur + ' ' + p : p; });
+    if (cur) out.push(cur); });
+  return out;
+}
+let SAYING = null, SAYUI = null;     // SAYUI: resets the listen button / phrase that is playing now
+function uiIdle(){ if (SAYUI){ const f = SAYUI; SAYUI = null; f(); } }
+function ttsCancel(){ try { speechSynthesis.cancel(); } catch (e) {} TTS.cut = Date.now(); }
 function speak(text, onend, opts){
   opts = opts || {};
   stopSpeak();
-  const words = (text || '').split(/\s+/).length;
-  if (!TTS.ok || !text){ const t = setTimeout(() => onend && onend(), opts.silentMs != null ? opts.silentMs : 300 + words * 330); SAYING = {cancel(){ clearTimeout(t); }}; return; }
-  const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; if (TTS.voice) u.voice = TTS.voice; u.rate = +ST.set.rate || 0.95;
-  let done = false;
-  const fin = () => { if (done) return; done = true; clearTimeout(guard); SAYING = null; onend && onend(); };
-  const guard = setTimeout(fin, 4000 + words * 650 / (+ST.set.rate || 0.95));   // some browsers never fire onend
-  u.onend = fin; u.onerror = fin;
-  SAYING = {cancel(){ done = true; clearTimeout(guard); try { speechSynthesis.cancel(); } catch (e) {} }};
-  speechSynthesis.speak(u);
+  const words = String(text || '').split(/\s+/).length, rate = +ST.set.rate || 0.95, parts = TTS.ok ? sayParts(text) : [];
+  let done = false, guard = null, t0 = null;
+  const me = {cancel(){ done = true; clearTimeout(guard); clearTimeout(t0); if (me.us) ttsCancel(); }};
+  const fin = () => { if (done) return; done = true; clearTimeout(guard); clearTimeout(t0); if (SAYING === me) SAYING = null; onend && onend(); };
+  SAYING = me;
+  if (!parts.length){ guard = setTimeout(fin, opts.silentMs != null ? opts.silentMs : 300 + words * 330); return; }
+  const v = voiceFor(opts.role);
+  me.us = parts.map((p, i) => { const u = new SpeechSynthesisUtterance(p); u.lang = v ? v.lang : 'en-US'; if (v) u.voice = v; u.rate = rate;
+    if (i === parts.length - 1) u.onend = fin;
+    u.onerror = e => { if (!done && (i === parts.length - 1 || (e && e.error === 'not-allowed'))) fin(); };
+    return u; });                  // kept on `me` so the browser does not drop them before onend
+  guard = setTimeout(fin, 4000 + words * 650 / rate);   // some browsers never fire onend
+  const go = () => { if (done) return; try { me.us.forEach(u => speechSynthesis.speak(u)); speechSynthesis.resume(); } catch (e) { fin(); } };
+  const wait = 250 - (Date.now() - TTS.cut);     // Safari drops a speak() that comes right after cancel()
+  if (wait > 0) t0 = setTimeout(go, wait); else go();
 }
-function stopSpeak(){ if (SAYING){ const s = SAYING; SAYING = null; s.cancel(); } else if (TTS.ok){ try { speechSynthesis.cancel(); } catch (e) {} } }
-function sayBtn(text, label){
-  const b = h('button', {class: 'btn sm', text: label || '▶ 듣기'});
-  b.onclick = () => { if (b.dataset.on){ stopSpeak(); return; } b.dataset.on = '1'; b.textContent = '■ 멈춤'; speak(text, () => { delete b.dataset.on; b.textContent = label || '▶ 듣기'; }); };
+function stopSpeak(){
+  uiIdle();
+  if (SAYING){ const s = SAYING; SAYING = null; s.cancel(); }
+  else if (TTS.ok){ try { if (speechSynthesis.speaking || speechSynthesis.pending) ttsCancel(); } catch (e) {} }
+}
+function sayBtn(text, label, role){
+  const lab = label || '▶ 듣기', b = h('button', {class: 'btn sm', text: lab});
+  const reset = () => { delete b.dataset.on; b.textContent = lab; };
+  b.onclick = () => { if (b.dataset.on){ stopSpeak(); return; }
+    speak(text, () => { if (SAYUI === reset) SAYUI = null; reset(); }, {role});
+    b.dataset.on = '1'; b.textContent = '■ 멈춤'; SAYUI = reset; };
   return b;
 }
+if (TTS.ok){   // iPad/iPhone: speech must start inside a tap once; do it on the first tap that did not already speak
+  const unlock = () => { removeEventListener('click', unlock); try { if (!speechSynthesis.speaking && !speechSynthesis.pending){ const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } } catch (e) {} };
+  addEventListener('click', unlock);
+}
 
-// ---------- beep ----------
-let AC = null;
+// ---------- beep (an <audio> clip still plays when an iPad is on silent; WebAudio as fallback) ----------
+let AC = null, BEEP = null;
 function acInit(){ try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) { AC = null; } }
-function beep(cb){
-  if (!AC){ setTimeout(cb, 300); return; }
+function beepUrl(){
+  const sr = 22050, len = 0.42, n = Math.floor(sr * len), d = new DataView(new ArrayBuffer(44 + n * 2));
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) d.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); d.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true);
+  d.setUint32(24, sr, true); d.setUint32(28, sr * 2, true); d.setUint16(32, 2, true); d.setUint16(34, 16, true); w(36, 'data'); d.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++){ const t = i / sr, env = Math.min(1, t / 0.02, (len - t) / 0.12); d.setInt16(44 + i * 2, Math.round(Math.sin(2 * Math.PI * 880 * t) * env * 0.45 * 32767), true); }
+  return URL.createObjectURL(new Blob([d.buffer], {type: 'audio/wav'}));
+}
+function beepInit(){      // call inside the start tap so later beeps may play
+  acInit();
+  try { if (!BEEP){ BEEP = new Audio(beepUrl()); BEEP.preload = 'auto'; }
+    BEEP.muted = true; const p = BEEP.play(); const un = () => { try { BEEP.pause(); BEEP.currentTime = 0; } catch (e) {} BEEP.muted = false; };
+    if (p && p.then) p.then(un, () => { BEEP.muted = false; }); else un(); } catch (e) { BEEP = null; }
+}
+function webBeep(){
+  if (!AC) return;
   try { const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.value = 880;
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
     o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + 0.45); } catch (e) {}
+}
+function beep(cb){
+  let ok = false;
+  if (BEEP){ try { BEEP.muted = false; BEEP.currentTime = 0; const p = BEEP.play(); ok = true; if (p && p.catch) p.catch(webBeep); } catch (e) { ok = false; } }
+  if (!ok) webBeep();
   setTimeout(cb, 500);
 }
 
@@ -302,6 +387,10 @@ const DB = {db: null};
 function dbOpen(){ return new Promise(res => { try { const r = indexedDB.open('toeic-speak', 1); r.onupgradeneeded = () => r.result.createObjectStore('rec'); r.onsuccess = () => { DB.db = r.result; res(); }; r.onerror = () => res(); } catch (e) { res(); } }); }
 function dbPut(k, v){ try { DB.db && DB.db.transaction('rec', 'readwrite').objectStore('rec').put(v, k); } catch (e) {} }
 function dbGet(k){ return new Promise(res => { try { if (!DB.db) return res(null); const r = DB.db.transaction('rec').objectStore('rec').get(k); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); } catch (e) { res(null); } }); }
+function dbAll(){ return new Promise(res => { const out = []; try { if (!DB.db) return res(out); const r = DB.db.transaction('rec').objectStore('rec').openCursor();
+  r.onsuccess = () => { const c = r.result; if (c){ out.push({k: c.key, v: c.value}); c.continue(); } else res(out); }; r.onerror = () => res(out); } catch (e) { res(out); } }); }
+function dbDel(keys){ return new Promise(res => { try { if (!DB.db) return res(); const tx = DB.db.transaction('rec', 'readwrite'), st = tx.objectStore('rec');
+  keys.forEach(k => st.delete(k)); tx.oncomplete = tx.onerror = tx.onabort = () => res(); } catch (e) { res(); } }); }
 const REC = {stream: null, mr: null, ok: false, err: ''};
 async function micOn(){
   if (REC.stream) return true;
@@ -334,19 +423,29 @@ function title(it){
 }
 function byBadge(list){ const by = new Set((list || []).map(a => a.by)); return by.has('자료') ? h('span', {class: 'badge ok', text: '자료 답변'}) : by.size ? h('span', {class: 'badge cl', text: 'Claude 답변'}) : null; }
 function itemAnswers(it){ return it.questions ? it.questions.flatMap(q => q.answers || []) : (it.answers || []); }
+// read-aloud marks: each phrase between slashes is a button that reads just that phrase
 function marksNode(m){
-  const d = h('div', {class: 'marks'});
-  m.split(/(\*[^*]+\*|\s\/\s|\/)/).forEach(p => { if (!p) return;
-    if (/^\*[^*]+\*$/.test(p)) d.appendChild(h('em', {text: p.slice(1, -1)}));
-    else if (/^\s?\/\s?$/.test(p)) d.appendChild(h('span', {class: 'sl', text: ' / '}));
-    else d.appendChild(document.createTextNode(p)); });
+  const d = h('div', {class: 'marks'}), parts = m.split(/\s*\/\s*/);
+  parts.forEach((c, i) => {
+    if (c.trim()){
+      const sp = h('span', {class: 'ck', role: 'button', tabindex: '0'});
+      c.split(/(\*[^*]+\*)/).forEach(p => { if (p) sp.appendChild(/^\*[^*]+\*$/.test(p) ? h('em', {text: p.slice(1, -1)}) : document.createTextNode(p)); });
+      const off = () => sp.classList.remove('on');
+      const say = () => { if (sp.classList.contains('on')){ stopSpeak(); return; }
+        speak(c, () => { if (SAYUI === off) SAYUI = null; off(); }, {role: 'a'}); sp.classList.add('on'); SAYUI = off; };
+      sp.addEventListener('click', say);
+      sp.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); say(); } });
+      d.appendChild(sp);
+    } else if (c) d.appendChild(document.createTextNode(c));
+    if (i < parts.length - 1) d.appendChild(h('span', {class: 'sl', text: ' / '}));
+  });
   return d;
 }
 function koNode(t){ return t ? h('div', {class: 'ko' + (KO_ON ? '' : ' off'), text: t}) : null; }
 let KO_ON = true;
 function ansNode(a){
   return h('div', {class: 'ans'},
-    h('div', {class: 'lab'}, a.label || '모범 답변', a.by === '자료' ? h('span', {class: 'badge ok', text: '자료'}) : h('span', {class: 'badge cl', text: 'Claude 작성'}), sayBtn(a.text, '▶ 들어보기')),
+    h('div', {class: 'lab'}, a.label || '모범 답변', a.by === '자료' ? h('span', {class: 'badge ok', text: '자료'}) : h('span', {class: 'badge cl', text: 'Claude 작성'}), sayBtn(a.text, '▶ 들어보기', 'a')),
     h('div', {class: 'en', text: a.text}), koNode(a.ko));
 }
 function imgNode(it, cls){
@@ -374,12 +473,16 @@ function itemCard(it, opts){
   const head = h('div', {class: 'qhd'}, h('span', {class: 'qn', text: it.part === 3 || it.part === 4 ? 'Q' + qNums(it).join('·') : `Q${qn}`}),
     h('span', {class: 'pt', text: PN[it.part].replace(/^Q[\d-]+ /, '')}), h('span', {class: 'badge src', text: it.src || ''}), it.test ? null : null);
   const box = h('div', {class: 'qcard'}, head);
-  const mine = key => { const w = h('div', {class: 'mine'}); const show = v => { w.innerHTML = ''; w.append('내 녹음 ' + fmtT(v.t) + ' ', audioEl(v)); };
+  const mine = key => { const w = h('div', {class: 'mine'});
+    const del = () => { if (!confirm('이 녹음을 지울까요? 지운 녹음은 되살릴 수 없어요.')) return;
+      dbDel([key]).then(() => { if (opts.recs) delete opts.recs[key]; w.innerHTML = ''; }); };
+    const show = v => { w.innerHTML = ''; w.append('내 녹음 ' + fmtT(v.t) + ' ', audioEl(v), h('button', {class: 'btn sm del', text: '🗑 삭제', onclick: del})); };
     const v = opts.recs && opts.recs[key]; if (v) show(v); else dbGet(key).then(v => { if (v) show(v); }); return w; };
   if (it.part === 1){
     box.append(h('div', {class: 'passage', text: it.text}), koNode(it.ko));
-    if (it.marks) box.append(h('details', {class: 'raw', open: true}, h('summary', {text: '끊어 읽기 · 강세 표시'}), marksNode(it.marks)));
-    box.append(h('div', {class: 'tg'}, sayBtn(it.text, '▶ 지문 들어보기')), mine(it.id + ':' + qn));
+    if (it.marks) box.append(h('details', {class: 'raw', open: true}, h('summary', {text: '끊어 읽기 · 강세 표시'}),
+      h('div', {class: 'meta', style: 'margin:4px 0 2px', text: '/ 사이의 구문을 누르면 그 부분만 읽어 줘요.'}), marksNode(it.marks)));
+    box.append(h('div', {class: 'tg'}, sayBtn(it.text, '▶ 지문 들어보기', 'a')), mine(it.id + ':' + qn));
     if (it.tips) box.append(h('div', {class: 'tips', text: it.tips}));
   } else if (it.part === 2){
     box.append(imgNode(it), mine(it.id + ':' + qn));
@@ -405,7 +508,9 @@ function itemCard(it, opts){
 
 // ---------- views ----------
 const TESTS = DATA.tests || [];
+let RT = 0;      // bumps on every page change (async views check it)
 function route(){
+  RT++; if (!RUN) stopSpeak();
   const r = (location.hash || '#tests').slice(1).split('/');
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.r === (r[0] === 'item' || r[0] === 'test' ? (r[0] === 'test' ? 'tests' : 'type') : r[0] === 'review' ? 'tests' : r[0])));
   const v = $('#view'); v.innerHTML = ''; window.scrollTo(0, 0);
@@ -414,7 +519,42 @@ function route(){
   else if (r[0] === 'test') viewTest(v, decodeURIComponent(r[1] || ''));
   else if (r[0] === 'sent') viewSent(v);
   else if (r[0] === 'review') viewReview(v);
+  else if (r[0] === 'recs') viewRecs(v);
   else viewTests(v);
+}
+
+// my recordings: list everything kept in this browser, pick and delete
+async function viewRecs(v){
+  const my = RT;
+  v.append(h('div', {class: 'empty', text: '녹음을 불러오는 중…'}));
+  const all = (await dbAll()).filter(r => r.v && r.v.blob).sort((a, b) => (b.v.t || 0) - (a.v.t || 0));
+  if (my !== RT) return;
+  v.innerHTML = '';
+  if (!all.length){ v.append(h('div', {class: 'empty', text: '저장된 녹음이 없어요. 모의고사나 유형별 연습에서 답변하면 여기에 모여요.'})); return; }
+  const mb = n => (n / 1048576).toFixed(1) + 'MB', sel = new Set(), rows = [];
+  const allCb = h('input', {type: 'checkbox'}), delB = h('button', {class: 'btn sm', text: '🗑 선택 삭제'});
+  const paint = () => { delB.disabled = !sel.size; delB.textContent = '🗑 선택 삭제' + (sel.size ? ` (${sel.size})` : '');
+    allCb.checked = sel.size === all.length; rows.forEach(([k, cb, row]) => { cb.checked = sel.has(k); row.classList.toggle('on', sel.has(k)); }); };
+  v.append(h('div', {class: 'note', style: 'margin-bottom:12px', text: `녹음 ${all.length}개 · ${mb(all.reduce((s, r) => s + (r.v.blob.size || 0), 0))} — 이 기기의 이 브라우저에만 저장돼요. 지울 녹음을 체크하고 ‘선택 삭제’를 누르세요.`}));
+  v.append(h('div', {class: 'srow'}, h('label', {class: 'cball'}, allCb, '전체 선택'), delB));
+  const list = h('div', {class: 'list'});
+  all.forEach(r => {
+    const k = String(r.k), i = k.lastIndexOf(':'), id = k.slice(0, i), qn = k.slice(i + 1), it = BYID[id];
+    const link = it ? (it.dupOf && BYID[it.dupOf] && !ITEMS.includes(it) ? it.dupOf : id) : null;
+    const cb = h('input', {type: 'checkbox'});
+    cb.onchange = () => { cb.checked ? sel.add(k) : sel.delete(k); paint(); };
+    const row = h('div', {class: 'rrow'},
+      h('label', {class: 'rl'}, cb, h('div', {class: 'tx'},
+        h('div', {class: 't1'}, h('b', {text: 'Q' + qn + ' '}), it ? title(it) : '(지금 목록에 없는 문제)'),
+        h('div', {class: 't2'}, h('span', {text: fmtT(r.v.t)}), it ? h('span', {text: PN[it.part]}) : null, it && it.src ? h('span', {text: it.src}) : null, h('span', {text: mb(r.v.blob.size || 0)})))),
+      h('div', {class: 'rplay'}, audioEl(r.v), link ? h('a', {class: 'btn sm', href: '#item/' + encodeURIComponent(link), text: '문제 보기'}) : null));
+    rows.push([k, cb, row]); list.append(row);
+  });
+  allCb.onchange = () => { if (allCb.checked) all.forEach(r => sel.add(String(r.k))); else sel.clear(); paint(); };
+  delB.onclick = async () => {
+    if (!sel.size || !confirm(`선택한 녹음 ${sel.size}개를 지울까요? 지운 녹음은 되살릴 수 없어요.`)) return;
+    const ks = [...sel]; await dbDel(ks); if (LAST) ks.forEach(k => delete LAST.recs[k]); route(); };
+  v.append(list); paint();
 }
 addEventListener('hashchange', route);
 
@@ -502,7 +642,7 @@ function viewSent(v){
   if (SF.mode === 'list'){
     const box = h('div', {class: 'list'});
     L.forEach(s => box.append(h('div', {class: 'sl2'}, starBtn(s), h('div', {class: 'x'}, h('div', {class: 'en', text: s.en}), h('div', {class: 'k', text: s.ko}),
-      h('div', {class: 'c', text: [s.src, s.cat, s.q && 'Q. ' + s.q, s.note].filter(Boolean).join(' · ')})), sayBtn(s.en, '▶'))));
+      h('div', {class: 'c', text: [s.src, s.cat, s.q && 'Q. ' + s.q, s.note].filter(Boolean).join(' · ')})), sayBtn(s.en, '▶', 'a'))));
     v.append(box); return;
   }
   SF.i = Math.max(0, Math.min(SF.i, L.length - 1));
@@ -514,7 +654,7 @@ function viewSent(v){
     s.note && SF.show ? h('div', {class: 'cat', text: s.note}) : null);
   card.addEventListener('click', e => { if (e.target.closest('button')) return; SF.show = !SF.show; route(); });
   const go = d => { SF.i = (SF.i + d + L.length) % L.length; SF.show = false; route(); };
-  v.append(card, h('div', {class: 'fcnav'}, h('button', {class: 'btn', text: '‹ 이전', onclick: () => go(-1)}), sayBtn(s.en, '▶ 영어 듣기'), starBtn(s, true),
+  v.append(card, h('div', {class: 'fcnav'}, h('button', {class: 'btn', text: '‹ 이전', onclick: () => go(-1)}), sayBtn(s.en, '▶ 영어 듣기', 'a'), starBtn(s, true),
     h('button', {class: 'btn', text: '🔀 섞기', onclick: () => { SF.i = Math.floor(Math.random() * L.length); SF.show = false; route(); }}), h('button', {class: 'btn pri', text: '다음 ›', onclick: () => go(1)})));
   let sx = null; card.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, {passive: true});
   card.addEventListener('touchend', e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 70) go(dx < 0 ? 1 : -1); }, {passive: true});
@@ -569,9 +709,9 @@ async function startRun(units, opts){
     h('ul', {}, h('li', {text: '시작하면 마이크 허용을 물어봐요. 허용해야 답변이 녹음돼요.'}), h('li', {text: '준비 시간 뒤 “삐” 소리가 나면 말하기 시작하세요. 답변 시간 동안 자동 녹음돼요.'}),
       h('li', {text: '듣기 문제(Q5-10)는 영어 음성으로 질문을 읽어 줘요. 소리를 켜 두세요.'}), h('li', {text: '“다음 ▶”으로 지금 단계를 건너뛰고, “그만”으로 끝내고 결과를 볼 수 있어요.'})),
     h('div', {class: 'warn', id: 'micWarn'}), startB));
-  ['#ePause', '#eSkip'].forEach(s => $(s).disabled = true);
+  ['#ePause', '#eSkip'].forEach(s => $(s).disabled = true); $('#ePause').textContent = '일시정지'; pauseAns(false);
   startB.onclick = async () => {
-    startB.disabled = true; acInit();
+    startB.disabled = true; beepInit();
     if (TTS.ok){ try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {} }   // unlock speech inside the tap (iPad)
     const ok = await micOn();
     if (!ok){ $('#micWarn').textContent = REC.err + ' 녹음 없이 계속하려면 한 번 더 누르세요.'; if (!startB.dataset.again){ startB.dataset.again = '1'; startB.disabled = false; return; } }
@@ -584,7 +724,7 @@ async function startRun(units, opts){
 function totalTimed(){ return RUN.steps.filter(s => s.k === 'time').length; }
 function next(){
   if (!RUN) return;
-  clearInterval(RUN.timer); RUN.timer = null; recStop();
+  clearInterval(RUN.timer); RUN.timer = null; recStop(); pauseAns(false);
   RUN.tok = (RUN.tok || 0) + 1;     // callbacks from an earlier step (beep, speech, timer end) are ignored after a skip
   RUN.i++;
   const s = RUN.steps[RUN.i]; RUN.cur = s;
@@ -662,8 +802,33 @@ function viewReview(v){
 $('#ePause').onclick = () => {
   if (!RUN) return; RUN.paused = !RUN.paused; $('#ePause').textContent = RUN.paused ? '계속' : '일시정지';
   const s = RUN.cur;
-  if (RUN.paused){ recPause(true); if (s && (s.k === 'say' || s.k === 'dir')) stopSpeak(); stat(h('b', {text: '일시정지됨'})); }
-  else { recPause(false); if (s && (s.k === 'say' || s.k === 'dir')){ RUN.i--; next(); } else if (s && s.k === 'beep') next(); else if (s && s.k === 'time') stat(s.rec ? (REC.ok ? h('span', {class: 'recdot', text: '녹음 중'}) : null) : h('span', {text: '준비하세요'})); }
+  if (RUN.paused){ recPause(true); if (s && (s.k === 'say' || s.k === 'dir')) stopSpeak(); stat(h('b', {text: '일시정지됨'})); pauseAns(true); }
+  else { stopSpeak(); pauseAns(false); recPause(false); if (s && (s.k === 'say' || s.k === 'dir')){ RUN.i--; next(); } else if (s && s.k === 'beep') next(); else if (s && s.k === 'time') stat(s.rec ? (REC.ok ? h('span', {class: 'recdot', text: '녹음 중'}) : null) : h('span', {text: s.m === 'read' ? '표를 읽어 두세요' : '준비하세요'})); }
+};
+// while paused: a fold-out with the model answer for the question on screen
+function pauseAns(on){
+  const box = $('#pAns'), body = $('#pAnsBody'), s = RUN && RUN.cur;
+  body.classList.add('hide'); body.innerHTML = ''; $('#pAnsB').textContent = '모범답변 보기 ▾';
+  box.classList.toggle('hide', !(on && s && s.it && s.k !== 'dir'));
+}
+function ansFor(s){
+  const it = s.it, out = [];
+  if (it.part === 1){
+    out.push(h('div', {class: 'meta', style: 'margin-top:4px', text: '지문을 끊어 읽기·강세에 맞춰 읽으면 돼요. / 사이의 구문을 누르면 그 부분만 읽어 줘요.'}),
+      it.marks ? marksNode(it.marks) : h('div', {text: it.text}), h('div', {class: 'tg'}, sayBtn(it.text, '▶ 지문 들어보기', 'a')));
+  } else if (it.part === 3 || it.part === 4){
+    (it.questions || []).forEach((q, j) => { if (s.sub >= 0 && j !== s.sub) return;
+      out.push(h('div', {class: 'qq'}, h('span', {class: 'n', text: 'Q' + q.n}), q.q), koNode(q.ko), ...(q.answers || []).map(ansNode)); });
+  } else out.push(...(it.answers || []).map(ansNode));
+  if (!out.some(x => x && x.classList && x.classList.contains('ans')) && it.part !== 1) out.unshift(h('div', {class: 'meta', style: 'margin-top:4px', text: '이 문제에는 모범 답변이 없어요.'}));
+  if (it.tips) out.push(h('div', {class: 'tips', text: it.tips}));
+  return out.filter(Boolean);
+}
+$('#pAnsB').onclick = () => {
+  const body = $('#pAnsBody'), b = $('#pAnsB');
+  if (!body.classList.contains('hide')){ stopSpeak(); body.classList.add('hide'); body.innerHTML = ''; b.textContent = '모범답변 보기 ▾'; return; }
+  if (!RUN || !RUN.cur || !RUN.cur.it) return;
+  body.append(...ansFor(RUN.cur)); body.classList.remove('hide'); b.textContent = '모범답변 접기 ▴'; body.scrollTop = 0;
 };
 $('#eSkip').onclick = () => { if (!RUN || RUN.i < 0) return; const s = RUN.cur; stopSpeak(); if (RUN.paused){ RUN.paused = false; $('#ePause').textContent = '일시정지'; recPause(false); }
   if (s && s.k === 'time' && s.rec){ ST.done[s.it.id] = Date.now(); save(); }
@@ -673,23 +838,39 @@ addEventListener('popstate', () => { if (RUN && RUN.i >= 0) finish(false); });
 
 
 // ---------- settings ----------
-function fillSet(){
-  $('#sDir').checked = !!ST.set.dir; $('#sQ810').checked = !!ST.set.q810; $('#sRate').value = ST.set.rate || 0.95;
-  const vs = voices(), sel = $('#sVoice'); sel.innerHTML = '';
-  if (!vs.length) sel.append(h('option', {text: '(영어 목소리 없음)'}));
-  vs.forEach(v => sel.append(h('option', {value: v.name, text: `${v.name} (${v.lang})`, selected: TTS.voice && v.name === TTS.voice.name})));
-  $('#sInfo').textContent = TTS.ok ? (vs.length ? '' : '이 기기에 영어 음성이 없어서 질문을 읽어 줄 수 없어요. 질문은 화면 글자로 보여 줘요.') : '이 브라우저는 음성 읽기를 지원하지 않아요.';
+const vName = v => v.name.replace(/^Microsoft\s+/, '').replace(/\s+-\s+English.*$/, '').replace(/\s+Online\s+\(Natural\)/, ' (Natural)') + ' · ' + v.lang;
+function voiceOpts(sel, role){
+  const vs = voices(), cur = role === 'a' ? ST.set.aVoice : ST.set.voice, auto = autoVoice(role, vs);
+  sel.innerHTML = '';
+  if (!vs.length){ sel.append(h('option', {value: '', text: '(영어 목소리 없음)'})); return; }
+  sel.append(h('option', {value: '', text: '기본 · ' + vName(auto), selected: !vs.some(v => v.name === cur)}));
+  vs.forEach(v => sel.append(h('option', {value: v.name, text: vName(v), selected: v.name === cur})));
 }
+function fillSet(msg){
+  $('#sDir').checked = !!ST.set.dir; $('#sQ810').checked = !!ST.set.q810; $('#sRate').value = ST.set.rate || 0.95; $('#sRateV').textContent = (+$('#sRate').value).toFixed(2) + '배';
+  voiceOpts($('#sVoiceQ'), 'q'); voiceOpts($('#sVoiceA'), 'a');
+  const vs = voices();
+  $('#sInfo').textContent = (msg ? msg + ' ' : '') + (TTS.ok ? (vs.length ? '' : '이 기기에 영어 음성이 없어서 질문을 읽어 줄 수 없어요. 질문은 화면 글자로 보여 줘요. ') : '이 브라우저는 음성 읽기를 지원하지 않아요. ')
+    + (IOS ? 'iPad·iPhone에서 소리가 안 나면 무음 모드를 끄고 볼륨을 올려 주세요.' : '');
+}
+const setClose = () => { stopSpeak(); $('#setm').classList.add('hide'); };
 $('#setBtn').onclick = () => { fillSet(); $('#setm').classList.remove('hide'); };
-$('#sClose').onclick = () => { $('#setm').classList.add('hide'); };
-$('#setm').onclick = e => { if (e.target.id === 'setm') $('#setm').classList.add('hide'); };
+$('#sClose').onclick = setClose;
+$('#setm').onclick = e => { if (e.target.id === 'setm') setClose(); };
 $('#sDir').onchange = e => { ST.set.dir = e.target.checked; save(); };
 $('#sQ810').onchange = e => { ST.set.q810 = e.target.checked; save(); };
-$('#sRate').oninput = e => { ST.set.rate = +e.target.value; save(); };
-$('#sVoice').onchange = e => { ST.set.voice = e.target.value; save(); pickVoice(); };
-$('#sTest').onclick = () => speak('Hello. This is the TOEIC Speaking test. Begin preparing now.');
+$('#sRate').oninput = e => { ST.set.rate = +e.target.value; $('#sRateV').textContent = ST.set.rate.toFixed(2) + '배'; save(); };
+$('#sVoiceQ').onchange = e => { ST.set.voice = e.target.value; save(); };
+$('#sVoiceA').onchange = e => { ST.set.aVoice = e.target.value; save(); };
+$('#sTestQ').onclick = () => speak('In this part of the test, you will read aloud the text on the screen. Begin preparing now.', null, {role: 'q'});
+$('#sTestA').onclick = () => speak('In my opinion, working from home is better. First of all, I can save a lot of time.', null, {role: 'a'});
+$('#sReset').onclick = () => { stopSpeak(); ST.set.voice = ''; ST.set.aVoice = ''; ST.set.rate = 0.95; save(); fillSet('목소리와 속도를 기본값으로 되돌렸어요.'); };
 let NOVOICE = !TTS.ok;     // no English voice on this device: show Q8-10 questions as text (not saved)
-if (TTS.ok) setTimeout(() => { NOVOICE = !voices().length; }, 1500);
+if (TTS.ok){
+  const chk = () => { NOVOICE = !voices().length; if (!$('#setm').classList.contains('hide')) fillSet(); };
+  setTimeout(() => { NOVOICE = !voices().length; }, 1500);
+  speechSynthesis.addEventListener ? speechSynthesis.addEventListener('voiceschanged', chk) : (speechSynthesis.onvoiceschanged = chk);
+}
 
 dbOpen().then(route);
 summary();
