@@ -180,6 +180,12 @@ html.dark .tbox .tv{color:#e5e7eb}
 .marks .ck.on{background:#fde68a;color:#111} .marks .ck.on em{color:#1d4ed8}
 html.dark .marks .ck.on{background:#5b4a12;color:#fff} html.dark .marks .ck.on em{color:#93c5fd}
 .mine .del{min-height:32px;padding:0 9px;font-size:12.5px}
+.ans.my{border-left-color:var(--ok)}
+.ans .lab .wc{font-weight:500;margin-left:4px}
+.badge.my{background:#dcfce7;color:#166534} html.dark .badge.my{background:#12301c;color:#86efac}
+textarea.myta{display:block;width:100%;min-height:130px;margin:6px 0 0;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:10px 12px;font-family:inherit;font-size:16px;line-height:1.6;resize:vertical}
+textarea.myta:focus{outline:2px solid var(--accent);outline-offset:1px}
+details.mdl{margin:6px 0 2px} details.mdl > summary{padding:4px 0}
 .cball{display:inline-flex;align-items:center;gap:8px;font-weight:600;min-height:40px;padding:0 6px;cursor:pointer}
 .cball input,.rl input{width:22px;height:22px;flex:none;margin:0}
 .rrow{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
@@ -274,7 +280,7 @@ const SENTS = DATA.sentences || [];
 
 // ---------- saved state ----------
 const SKEY = 'toeic-speak-v1';
-let ST = {done: {}, tests: {}, star: {}, set: {dir: true, q810: false, rate: 0.95, voice: '', aVoice: ''}};
+let ST = {done: {}, tests: {}, star: {}, my: {}, set: {dir: true, q810: false, rate: 0.95, voice: '', aVoice: ''}};
 try { const s = JSON.parse(localStorage.getItem(SKEY) || 'null'); if (s) ST = Object.assign(ST, s, {set: Object.assign(ST.set, s.set || {})}); } catch (e) {}
 const save = () => { try { localStorage.setItem(SKEY, JSON.stringify(ST)); } catch (e) {} };
 function summary(){ try { if (!Object.keys(ST.done).length && !localStorage.getItem('toeic-bank-sum-' + DATA.id)) return; localStorage.setItem('toeic-bank-sum-' + DATA.id, JSON.stringify({kind: 'speak', A: Object.keys(ST.done).length, O: 0, N: 0, T: ITEMS.length, at: Date.now()})); } catch (e) {} }
@@ -343,12 +349,13 @@ function sayBtn(text, label, role){
   const lab = label || '▶ 듣기', b = h('button', {class: 'btn sm', text: lab});
   const reset = () => { delete b.dataset.on; b.textContent = lab; };
   b.onclick = () => { if (b.dataset.on){ stopSpeak(); return; }
-    speak(text, () => { if (SAYUI === reset) SAYUI = null; reset(); }, {role});
+    speak(typeof text === 'function' ? text() : text, () => { if (SAYUI === reset) SAYUI = null; reset(); }, {role});
     b.dataset.on = '1'; b.textContent = '■ 멈춤'; SAYUI = reset; };
   return b;
 }
-if (TTS.ok){   // iPad/iPhone: speech must start inside a tap once; do it on the first tap that did not already speak
-  const unlock = () => { removeEventListener('click', unlock); try { if (!speechSynthesis.speaking && !speechSynthesis.pending){ const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } } catch (e) {} };
+if (TTS.ok && IOS){   // iPad/iPhone: speech must start inside a tap once; do it on the first tap that did not already speak
+  // (not on computers: Chrome then drops the next sentences queued right after this silent one)
+  const unlock = () => { removeEventListener('click', unlock); try { if (!speechSynthesis.speaking && !speechSynthesis.pending){ const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); TTS.cut = Date.now(); } } catch (e) {} };
   addEventListener('click', unlock);
 }
 
@@ -448,6 +455,41 @@ function ansNode(a){
     h('div', {class: 'lab'}, a.label || '모범 답변', a.by === '자료' ? h('span', {class: 'badge ok', text: '자료'}) : h('span', {class: 'badge cl', text: 'Claude 작성'}), sayBtn(a.text, '▶ 들어보기', 'a')),
     h('div', {class: 'en', text: a.text}), koNode(a.ko));
 }
+// my own written answer (kept in this browser): shown first, the model answers fold away under it
+function myKey(it, qn){ const id = it.dupOf && BYID[it.dupOf] && !ITEMS.includes(it) ? it.dupOf : it.id; return it.part === 3 || it.part === 4 ? id + ':' + qn : id; }
+function hasMy(it){ return it.part === 3 || it.part === 4 ? (it.questions || []).some(q => ST.my[myKey(it, q.n)]) : !!ST.my[myKey(it)]; }
+function ansBlock(key, answers){
+  const w = h('div', {class: 'ansblk'}), models = answers || [];
+  const fold = (t) => h('details', {class: 'raw mdl'}, h('summary', {text: `${t} (${models.length})`}), ...models.map(ansNode));
+  const paint = () => {
+    w.innerHTML = '';
+    const my = ST.my[key];
+    if (my && my.text){
+      w.append(h('div', {class: 'ans my'},
+        h('div', {class: 'lab'}, '내 답변', h('span', {class: 'badge my', text: fmtT(my.t)}), sayBtn(my.text, '▶ 들어보기', 'a'),
+          h('button', {class: 'btn sm', text: '✏️ 수정', onclick: edit}), h('button', {class: 'btn sm del', text: '🗑 지우기', onclick: del})),
+        h('div', {class: 'en', text: my.text})));
+      if (models.length) w.append(fold('모범 답변 보기'));
+    } else {
+      models.forEach(a => w.append(ansNode(a)));
+      w.append(h('div', {class: 'tg'}, h('button', {class: 'btn sm', text: '✏️ 내 답변 쓰기', onclick: edit})));
+    }
+  };
+  const del = () => { if (!confirm('내 답변을 지울까요? 지운 답변은 되살릴 수 없어요.')) return; stopSpeak(); delete ST.my[key]; save(); paint(); };
+  const edit = () => {
+    const ta = h('textarea', {class: 'myta', rows: '6', placeholder: '영어로 내 답변을 적어 보세요. 이 기기의 이 브라우저에만 저장돼요.'});
+    ta.value = (ST.my[key] && ST.my[key].text) || '';
+    const cnt = h('span', {class: 'wc'}), upd = () => { const t = ta.value.trim(); cnt.textContent = (t ? t.split(/\s+/).length : 0) + '단어'; };
+    ta.addEventListener('input', upd); upd();
+    stopSpeak(); w.innerHTML = '';
+    w.append(h('div', {class: 'ans my'}, h('div', {class: 'lab'}, ST.my[key] ? '내 답변 수정' : '내 답변 쓰기', cnt), ta,
+      h('div', {class: 'tg'}, h('button', {class: 'btn sm pri', text: '저장', onclick: () => { const t = ta.value.trim(); if (t) ST.my[key] = {text: t, t: Date.now()}; else delete ST.my[key]; save(); stopSpeak(); paint(); }}),
+        h('button', {class: 'btn sm', text: '취소', onclick: () => { stopSpeak(); paint(); }}), sayBtn(() => ta.value, '▶ 들어보기', 'a'))));
+    if (models.length) w.append(fold('모범 답변 참고'));
+    ta.focus();
+  };
+  paint(); return w;
+}
 function imgNode(it, cls){
   if (!it.img) return it.part === 4 && it.table ? tableNode(it.table) : null;
   return h('img', {class: cls || (it.part === 4 ? 'tbl' : 'pic'), src: it.img, alt: it.part === 4 ? '표' : '사진', width: it.imgW, height: it.imgH, loading: 'lazy', style: 'height:auto'});
@@ -486,19 +528,19 @@ function itemCard(it, opts){
     if (it.tips) box.append(h('div', {class: 'tips', text: it.tips}));
   } else if (it.part === 2){
     box.append(imgNode(it), mine(it.id + ':' + qn));
-    (it.answers || []).forEach(a => box.append(ansNode(a)));
+    box.append(ansBlock(myKey(it), it.answers));
     if (it.tips) box.append(h('div', {class: 'tips', text: it.tips}));
   } else if (it.part === 3 || it.part === 4){
     if (it.part === 4){ box.append(imgNode(it)); if (it.table && it.img) box.append(h('details', {class: 'raw'}, h('summary', {text: '표 내용 글자로 보기'}), h('pre', {class: 'tbltxt', text: it.table}))); }
     if (it.text) box.append(h('div', {class: 'sit'}, h('div', {text: it.text}), koNode(it.ko)));
     (it.questions || []).forEach(q => {
       box.append(h('div', {class: 'qq'}, h('span', {class: 'n', text: 'Q' + q.n}), q.q), koNode(q.ko), h('div', {class: 'tg'}, sayBtn(q.q, '▶ 질문 듣기')), mine(it.id + ':' + q.n));
-      (q.answers || []).forEach(a => box.append(ansNode(a)));
+      box.append(ansBlock(myKey(it, q.n), q.answers));
     });
     if (it.tips) box.append(h('div', {class: 'tips', text: it.tips}));
   } else {
     box.append(h('div', {class: 'passage', text: it.text}), koNode(it.ko), h('div', {class: 'tg'}, sayBtn(it.text, '▶ 질문 듣기')), mine(it.id + ':11'));
-    (it.answers || []).forEach(a => box.append(ansNode(a)));
+    box.append(ansBlock(myKey(it), it.answers));
     if (it.tips) box.append(h('div', {class: 'tips', text: it.tips}));
   }
   if (it.note) box.append(h('div', {class: 'tips', text: '※ ' + it.note}));
@@ -604,7 +646,7 @@ function viewType(v, p){
   ITEMS.filter(it => !p || it.part === p).forEach(it => {
     list.append(h('a', {class: 'li', href: '#item/' + encodeURIComponent(it.id)},
       it.img && it.part === 2 ? h('img', {class: 'thumb', src: it.img, alt: '', loading: 'lazy'}) : h('div', {class: 'pn', text: PS[it.part]}),
-      h('div', {class: 'tx'}, h('div', {class: 't1', text: title(it)}), h('div', {class: 't2'}, h('span', {text: it.src || ''}), byBadge(itemAnswers(it)))),
+      h('div', {class: 'tx'}, h('div', {class: 't1', text: title(it)}), h('div', {class: 't2'}, h('span', {text: it.src || ''}), byBadge(itemAnswers(it)), hasMy(it) ? h('span', {class: 'badge my', text: '✏️ 내 답변'}) : null)),
       ST.done[it.id] ? h('span', {class: 'done', text: '✓'}) : null));
   });
   if (!list.childElementCount) list.append(h('div', {class: 'empty', text: '문제가 없어요.'}));
@@ -712,7 +754,7 @@ async function startRun(units, opts){
   ['#ePause', '#eSkip'].forEach(s => $(s).disabled = true); $('#ePause').textContent = '일시정지'; pauseAns(false);
   startB.onclick = async () => {
     startB.disabled = true; beepInit();
-    if (TTS.ok){ try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {} }   // unlock speech inside the tap (iPad)
+    if (TTS.ok && IOS){ try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); TTS.cut = Date.now(); } catch (e) {} }   // unlock speech inside the tap (iPad only)
     const ok = await micOn();
     if (!ok){ $('#micWarn').textContent = REC.err + ' 녹음 없이 계속하려면 한 번 더 누르세요.'; if (!startB.dataset.again){ startB.dataset.again = '1'; startB.disabled = false; return; } }
     try { if (navigator.wakeLock) WAKE = await navigator.wakeLock.request('screen'); } catch (e) {}
@@ -799,12 +841,26 @@ function viewReview(v){
   v.append(h('div', {class: 'note', style: 'margin-bottom:12px', text: n ? `녹음 ${n}개 — 각 문제의 ‘내 녹음’을 들어 보고 모범 답변과 비교해 보세요. 녹음은 이 기기의 이 브라우저에만 저장돼요.` : '녹음된 답변이 없어요. 마이크를 허용하면 답변이 녹음돼요.'}));
   LAST.units.forEach(u => v.append(itemCard(u.it, {qn: u.q, recs: LAST.recs})));
 }
-$('#ePause').onclick = () => {
-  if (!RUN) return; RUN.paused = !RUN.paused; $('#ePause').textContent = RUN.paused ? '계속' : '일시정지';
+$('#ePause').onclick = async () => {
+  if (!RUN || RUN.busy) return;
   const s = RUN.cur;
-  if (RUN.paused){ recPause(true); if (s && (s.k === 'say' || s.k === 'dir')) stopSpeak(); stat(h('b', {text: '일시정지됨'})); pauseAns(true); }
-  else { stopSpeak(); pauseAns(false); recPause(false); if (s && (s.k === 'say' || s.k === 'dir')){ RUN.i--; next(); } else if (s && s.k === 'beep') next(); else if (s && s.k === 'time') stat(s.rec ? (REC.ok ? h('span', {class: 'recdot', text: '녹음 중'}) : null) : h('span', {text: s.m === 'read' ? '표를 읽어 두세요' : '준비하세요'})); }
+  if (!RUN.paused){ RUN.paused = true; $('#ePause').textContent = '계속'; recPause(true); if (s && (s.k === 'say' || s.k === 'dir')) stopSpeak(); stat(h('b', {text: '일시정지됨'})); pauseAns(true); return; }
+  stopSpeak(); pauseAns(false);
+  RUN.busy = true; const m = await micBack(); if (!RUN) return; RUN.busy = false;
+  RUN.paused = false; $('#ePause').textContent = '일시정지';
+  if (m && m.redo){ RUN.i -= RUN.steps[RUN.i - 1] && RUN.steps[RUN.i - 1].k === 'beep' ? 2 : 1; next(); return; }   // saw the model answer mid-response: answer it again from the beep
+  recPause(false);
+  if (s && (s.k === 'say' || s.k === 'dir')){ RUN.i--; next(); } else if (s && s.k === 'beep') next(); else if (s && s.k === 'time') stat(s.rec ? (REC.ok ? h('span', {class: 'recdot', text: '녹음 중'}) : null) : h('span', {text: s.m === 'read' ? '표를 읽어 두세요' : '준비하세요'}));
 };
+// An open microphone can swallow the start of speech (Bluetooth earphones switch to call mode, Windows lowers other sounds),
+// so opening the model answer while paused stops the recording and lets go of the mic; it comes back on 계속 / 다음.
+function micRest(){
+  if (!RUN || RUN.rest) return;
+  const s = RUN.cur;
+  RUN.rest = {had: !!REC.stream, redo: !!(s && s.k === 'time' && s.rec)};
+  if (REC.stream){ recStop(); micOff(); TTS.cut = Date.now() + 700; stat(h('b', {text: '일시정지됨 · 마이크 잠시 꺼짐'})); }
+}
+async function micBack(){ const m = RUN && RUN.rest; if (!m) return null; RUN.rest = null; if (m.had) await micOn(); return m; }
 // while paused: a fold-out with the model answer for the question on screen
 function pauseAns(on){
   const box = $('#pAns'), body = $('#pAnsBody'), s = RUN && RUN.cur;
@@ -812,25 +868,28 @@ function pauseAns(on){
   box.classList.toggle('hide', !(on && s && s.it && s.k !== 'dir'));
 }
 function ansFor(s){
-  const it = s.it, out = [];
+  const it = s.it, out = []; let nm = 0;
   if (it.part === 1){
     out.push(h('div', {class: 'meta', style: 'margin-top:4px', text: '지문을 끊어 읽기·강세에 맞춰 읽으면 돼요. / 사이의 구문을 누르면 그 부분만 읽어 줘요.'}),
       it.marks ? marksNode(it.marks) : h('div', {text: it.text}), h('div', {class: 'tg'}, sayBtn(it.text, '▶ 지문 들어보기', 'a')));
   } else if (it.part === 3 || it.part === 4){
-    (it.questions || []).forEach((q, j) => { if (s.sub >= 0 && j !== s.sub) return;
-      out.push(h('div', {class: 'qq'}, h('span', {class: 'n', text: 'Q' + q.n}), q.q), koNode(q.ko), ...(q.answers || []).map(ansNode)); });
-  } else out.push(...(it.answers || []).map(ansNode));
-  if (!out.some(x => x && x.classList && x.classList.contains('ans')) && it.part !== 1) out.unshift(h('div', {class: 'meta', style: 'margin-top:4px', text: '이 문제에는 모범 답변이 없어요.'}));
+    (it.questions || []).forEach((q, j) => { if (s.sub >= 0 && j !== s.sub) return; nm += (q.answers || []).length;
+      out.push(h('div', {class: 'qq'}, h('span', {class: 'n', text: 'Q' + q.n}), q.q), koNode(q.ko), ansBlock(myKey(it, q.n), q.answers)); });
+  } else { nm = (it.answers || []).length; out.push(ansBlock(myKey(it), it.answers)); }
+  if (!nm && it.part !== 1) out.unshift(h('div', {class: 'meta', style: 'margin-top:4px', text: '이 문제에는 모범 답변이 없어요.'}));
   if (it.tips) out.push(h('div', {class: 'tips', text: it.tips}));
   return out.filter(Boolean);
 }
 $('#pAnsB').onclick = () => {
   const body = $('#pAnsBody'), b = $('#pAnsB');
   if (!body.classList.contains('hide')){ stopSpeak(); body.classList.add('hide'); body.innerHTML = ''; b.textContent = '모범답변 보기 ▾'; return; }
-  if (!RUN || !RUN.cur || !RUN.cur.it) return;
-  body.append(...ansFor(RUN.cur)); body.classList.remove('hide'); b.textContent = '모범답변 접기 ▴'; body.scrollTop = 0;
+  if (!RUN || !RUN.cur || !RUN.cur.it || RUN.busy) return;
+  micRest();
+  const note = RUN.rest && RUN.rest.redo ? h('div', {class: 'meta', style: 'margin:4px 0', text: '모범답변을 봤으니 ‘계속’을 누르면 이 문항 답변을 처음부터 다시 녹음해요.'}) : null;
+  body.append(...[note, ...ansFor(RUN.cur)].filter(Boolean)); body.classList.remove('hide'); b.textContent = '모범답변 접기 ▴'; body.scrollTop = 0;
 };
-$('#eSkip').onclick = () => { if (!RUN || RUN.i < 0) return; const s = RUN.cur; stopSpeak(); if (RUN.paused){ RUN.paused = false; $('#ePause').textContent = '일시정지'; recPause(false); }
+$('#eSkip').onclick = async () => { if (!RUN || RUN.i < 0 || RUN.busy) return; const s = RUN.cur; stopSpeak();
+  if (RUN.paused){ RUN.busy = true; await micBack(); if (!RUN) return; RUN.busy = false; RUN.paused = false; $('#ePause').textContent = '일시정지'; recPause(false); }
   if (s && s.k === 'time' && s.rec){ ST.done[s.it.id] = Date.now(); save(); }
   next(); };
 $('#eStop').onclick = () => { if (!RUN) return; if (RUN.i < 0){ RUN = null; micOff(); $('#exam').classList.add('hide'); document.body.style.overflow = ''; return; } finish(false); };
